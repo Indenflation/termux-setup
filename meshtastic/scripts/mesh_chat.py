@@ -85,20 +85,28 @@ class MeshChat(App):
         except Exception:
             pass
 
+    def _slug(self, nid: str) -> str:
+        """Textual widget ids can't contain '!' — produce a safe slug and map it back."""
+        safe = nid.lstrip("!").replace(":", "_")
+        self._nid_by_slug[safe] = nid
+        return f"n-{safe}"
+
     def populate_nodes(self) -> None:
         lv = self.query_one("#nodes", ListView)
         lv.clear()
+        self._nid_by_slug = {}
         nodes = (self.iface.nodes or {}) if self.iface else {}
         for nid, n in nodes.items():
             user = n.get("user", {})
             name = user.get("shortName") or nid
-            lv.append(ListItem(Label(f"{name}  {nid}"), id=f"n-{nid}"))
+            lv.append(ListItem(Label(f"{name}  {nid}"), id=self._slug(nid)))
 
     def populate_demo(self) -> None:
         lv = self.query_one("#nodes", ListView)
         lv.clear()
+        self._nid_by_slug = {}
         for nid, name in (("!aabbccdd", "Alice"), ("!11223344", "Bob"), ("!deadbeef", "Carol")):
-            lv.append(ListItem(Label(f"{name}  {nid}"), id=f"n-{nid}"))
+            lv.append(ListItem(Label(f"{name}  {nid}"), id=self._slug(nid)))
         self.log_history("[dim][!aabbccdd Alice] welcome to the demo![/]")
         self.log_history("[dim][!11223344 Bob] (type here and Send — it won't go out)[/]")
 
@@ -118,7 +126,8 @@ class MeshChat(App):
     def on_list_view_selected(self, event: ListView.Selected) -> None:
         item_id = event.item.id or ""
         if item_id.startswith("n-"):
-            self.recipient = item_id[2:]
+            slug = item_id[2:]
+            self.recipient = getattr(self, "_nid_by_slug", {}).get(slug, slug)
             self.query_one("#banner", Static).update(f"mesh chat — DM {self.recipient}")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
