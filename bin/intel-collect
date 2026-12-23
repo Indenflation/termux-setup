@@ -1,0 +1,10 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# intel-collect — snapshot devices, ports, wifi APs, phone state into ~/.tk-intel.db
+# Usage: intel-collect           — full sweep (devices + top-20 ports each + APs)
+#        intel-collect quick     — skip per-host port scan (fast, ~5s)
+#        intel-collect report    — summary of DB state
+#        intel-collect events N  — last N events (new device/port/AP)
+# Run via cron for continuous awareness:
+#   cron add '0 */2 * * *' 'intel-collect quick >> ~/.intel.log 2>&1'
+#   cron add '0 3 * * *'   'intel-collect >> ~/.intel.log 2>&1'
+exec python "$HOME/termux-toolkit/scripts/intel_collect.py" "$@"

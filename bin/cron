@@ -1,0 +1,44 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# cron — schedule toolkit commands via cronie
+# Usage: cron start               — start crond
+#        cron stop                — stop crond
+#        cron list                — show current user crontab
+#        cron add '<expr>' <cmd>  — add a cron entry
+#        cron rm <line-no>        — remove a line by number (from `cron list`)
+#        cron examples            — common recipes
+set -euo pipefail
+case "${1:-list}" in
+  start)   crond -b 2>&1 && echo "crond up" ;;
+  stop)    pkill -x crond 2>&1 && echo "crond stopped" || true ;;
+  list)    crontab -l 2>/dev/null | nl -ba || echo "(empty)" ;;
+  add)
+    expr="${2:?usage: cron add '<cron-expr>' <cmd>}"; shift 2
+    cmd="$*"
+    ( crontab -l 2>/dev/null; echo "$expr $cmd" ) | crontab -
+    echo "added: $expr $cmd"
+    ;;
+  rm|remove)
+    n="${2:?line number from 'cron list'}"
+    crontab -l 2>/dev/null | sed "${n}d" | crontab -
+    echo "removed line $n"
+    ;;
+  examples)
+    cat <<'EOF'
+Common cron expressions:
+  * * * * *     every minute
+  */5 * * * *   every 5 min
+  0 * * * *     hourly
+  0 8 * * *     daily at 08:00
+  0 8 * * 1     mondays at 08:00
+  0 */6 * * *   every 6 hours
+
+Toolkit examples:
+  cron add '0 */2 * * *'  'zeroday watch >> ~/.zeroday.watch.log'
+  cron add '*/15 * * * *' 'watch-wifi once >> ~/.watch-wifi.log'
+  cron add '0 6 * * *'    'intel-collect >> ~/.intel.log 2>&1'
+
+Don't forget:  cron start  (not auto-started by Termux)
+EOF
+    ;;
+  *) echo "usage: $0 {start|stop|list|add|rm|examples}" >&2; exit 2 ;;
+esac

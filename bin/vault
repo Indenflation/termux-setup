@@ -1,0 +1,66 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# vault — age-encrypted local secret store at ~/.vault.age
+# Usage: vault init                  — generate a new identity (~/.config/age/id.txt)
+#        vault set <key> [value]     — store a secret (prompts if value omitted)
+#        vault get <key>             — retrieve a secret
+#        vault list                  — list keys (not values)
+#        vault rm <key>              — remove a key
+#        vault export                — dump decrypted JSON to stdout
+set -euo pipefail
+ID="$HOME/.config/age/id.txt"
+STORE="$HOME/.vault.age"
+mkdir -p "$(dirname "$ID")"
+
+need_id() { [ -f "$ID" ] || { echo "no identity — run: vault init" >&2; exit 2; }; }
+decrypt() { [ -f "$STORE" ] && age -d -i "$ID" "$STORE" 2>/dev/null || echo "{}"; }
+encrypt() { local pub; pub=$(grep "^# public key: " "$ID" | awk '{print $NF}'); age -r "$pub" > "$STORE"; }
+
+case "${1:-}" in
+  init)
+    if [ -f "$ID" ]; then echo "identity already exists at $ID"; exit 0; fi
+    age-keygen -o "$ID" 2>&1 | sed 's/^/  /'
+    chmod 600 "$ID"
+    echo "{}" | age -r "$(grep '^# public key: ' "$ID" | awk '{print $NF}')" > "$STORE"
+    chmod 600 "$STORE"
+    echo "vault ready: $STORE"
+    ;;
+  set)
+    need_id
+    key="${2:?usage: vault set <key> [value]}"
+    val="${3:-}"
+    if [ -z "$val" ]; then read -s -p "value: " val; echo; fi
+    cur=$(decrypt)
+    new=$(echo "$cur" | jq --arg k "$key" --arg v "$val" '.[$k] = $v')
+    echo "$new" | encrypt
+    echo "set $key"
+    ;;
+  get)
+    need_id
+    key="${2:?usage: vault get <key>}"
+    decrypt | jq -r --arg k "$key" '.[$k] // empty'
+    ;;
+  list)
+    need_id
+    decrypt | jq -r 'keys[]'
+    ;;
+  rm|remove)
+    need_id
+    key="${2:?usage: vault rm <key>}"
+    cur=$(decrypt)
+    new=$(echo "$cur" | jq --arg k "$key" 'del(.[$k])')
+    echo "$new" | encrypt
+    echo "removed $key"
+    ;;
+  export)
+    need_id
+    decrypt
+    ;;
+  *)
+    cat <<'EOF'
+usage: vault {init|set|get|list|rm|export}
+
+Backed by age (modern, audited, tiny). Identity lives at ~/.config/age/id.txt
+(keep this file; losing it loses the vault). Store at ~/.vault.age.
+EOF
+    exit 2 ;;
+esac

@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# explain — pipe terminal output here and the AI will explain what it means
+# Usage: nmapscan foo | explain
+#        explain --file ~/scans/foo.nmap
+#        explain --cloud           — prefer Claude over local Qwen
+exec python "$HOME/termux-toolkit/scripts/explain.py" "$@"

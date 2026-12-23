@@ -69,6 +69,23 @@ alias gpl='git pull'
 alias tk-help='cat ~/termux-toolkit/docs/README.md 2>/dev/null | bat --paging=always -l md'
 alias tk-update='cd ~/termux-toolkit && git pull && bash install/install.sh'
 
+# --- Toolkit command logger (JSONL at ~/.tk.log) ---
+__tk_log() {
+  local last="$BASH_COMMAND"
+  case "$last" in
+    __tk_log*|history*|'') return ;;
+  esac
+  # Only log things that run a bin/ or scripts/ toolkit file
+  local first
+  first=${last%% *}
+  if [ -x "$HOME/termux-toolkit/bin/$first" ] 2>/dev/null; then
+    printf '{"ts":"%s","cwd":"%s","cmd":%s}\n' \
+      "$(date -Is)" "$PWD" "$(printf '%s' "$last" | jq -Rs .)" \
+      >> "$HOME/.tk.log" 2>/dev/null
+  fi
+}
+trap '__tk_log' DEBUG
+
 # --- Welcome banner (only on first shell of a session) ---
 if [ -z "$TK_BANNER_SHOWN" ]; then
   export TK_BANNER_SHOWN=1

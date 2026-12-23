@@ -1,0 +1,33 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# apks — list installed Android apps + dangerous permissions
+# Usage: apks                — all user-installed apps
+#        apks system         — include system apps
+#        apks <pkg-fragment> — detail for packages matching the fragment
+set -euo pipefail
+
+all_pkgs() {
+  if [ "${1:-user}" = "system" ]; then
+    pm list packages
+  else
+    pm list packages -3
+  fi | sed 's/^package://'
+}
+
+perms_for() {
+  local pkg="$1"
+  dumpsys package "$pkg" 2>/dev/null \
+    | awk '/requested permissions:/{flag=1; next} /install permissions:|runtime permissions:/{flag=1; next} /^$/{flag=0} flag' \
+    | grep -Ei '(READ_|WRITE_|RECORD_AUDIO|CAMERA|LOCATION|CONTACTS|SMS|PHONE|BLUETOOTH|NFC|INTERNET|BOOT_COMPLETED|SYSTEM_ALERT)' \
+    | awk '{print $1}' | sort -u
+}
+
+case "${1:-user}" in
+  system|user) all_pkgs "$1" | sort ;;
+  *)
+    frag="$1"
+    for pkg in $(all_pkgs system | grep -i "$frag"); do
+      echo "=== $pkg ==="
+      perms_for "$pkg" | sed 's/^/  /'
+    done
+    ;;
+esac

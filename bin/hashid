@@ -1,0 +1,56 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# hashid — identify hash type from a string (so you can pick --format for crackit)
+# Usage: hashid <hash>
+#        echo <hash> | hashid
+set -euo pipefail
+h="${1:-$(cat)}"
+h=$(echo -n "$h" | tr -d '[:space:]')
+l=${#h}
+is_hex() { [[ "$1" =~ ^[0-9a-fA-F]+$ ]]; }
+
+report() {
+  local name="$1"; local jfmt="${2:-}"
+  printf "  %-30s %s\n" "$name" "${jfmt:+(crackit --format=$jfmt)}"
+}
+
+echo "hash: $h  (len=$l)"
+echo "candidates:"
+if is_hex "$h"; then
+  case $l in
+    32)  report "MD5" "raw-md5"
+         report "NTLM" "nt"
+         report "LM"   "lm"
+         report "MD4"  "raw-md4" ;;
+    40)  report "SHA-1" "raw-sha1"
+         report "RIPEMD-160" ;;
+    56)  report "SHA-224" "raw-sha224" ;;
+    64)  report "SHA-256" "raw-sha256"
+         report "SHA3-256" "raw-sha3-256" ;;
+    96)  report "SHA-384" "raw-sha384" ;;
+    128) report "SHA-512" "raw-sha512"
+         report "Whirlpool" "whirlpool" ;;
+    *)   report "unknown hex-like" "" ;;
+  esac
+fi
+case "$h" in
+  '$2a$'*|'$2b$'*|'$2y$'*) report "bcrypt" "bcrypt" ;;
+  '$1$'*)                  report "MD5-crypt (Unix)" "md5crypt" ;;
+  '$5$'*)                  report "SHA-256-crypt (Unix)" "sha256crypt" ;;
+  '$6$'*)                  report "SHA-512-crypt (Unix)" "sha512crypt" ;;
+  '$7$'*)                  report "scrypt" "scrypt" ;;
+  '$argon2'*)              report "Argon2" "argon2" ;;
+  '$pbkdf2'*)              report "PBKDF2" "pbkdf2-hmac-sha256" ;;
+  '{SSHA}'*)               report "SSHA (LDAP)" "ssha" ;;
+  '{SHA}'*)                report "SHA (LDAP)" "lsha" ;;
+  '$6y$'*)                 report "YesCrypt" "yescrypt" ;;
+  '$apr1$'*)               report "Apache MD5" "md5crypt" ;;
+esac
+# NTLMv2-ish, Kerberoast, net-NTLMv2 look like: user::realm:challenge:...
+if [[ "$h" == *::*:*:*:* ]]; then report "Net-NTLMv2 challenge/response" "netntlmv2"; fi
+if [[ "$h" == '$krb5asrep$'* ]];  then report "AS-REP Roast" "krb5asrep"; fi
+if [[ "$h" == '$krb5tgs$'* ]];    then report "Kerberoast TGS" "krb5tgs"; fi
+# Django / Werkzeug
+case "$h" in
+  pbkdf2_sha256*) report "Django PBKDF2-SHA256" "django" ;;
+  pbkdf2_sha1*)   report "Django PBKDF2-SHA1"   "django" ;;
+esac

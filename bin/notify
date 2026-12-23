@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# notify — Android notification via Termux:API
+# Usage: notify <title> [body...]
+#        echo body | notify <title>
+set -euo pipefail
+command -v termux-notification >/dev/null || { echo "need Termux:API APK" >&2; exit 2; }
+title="${1:?usage: notify <title> [body]}"; shift || true
+if [ -t 0 ]; then
+  body="${*:-}"
+else
+  body=$(cat)
+fi
+termux-notification --title "$title" ${body:+--content "$body"} --priority high

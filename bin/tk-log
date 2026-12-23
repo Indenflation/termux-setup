@@ -1,0 +1,25 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# tk-log — history of toolkit commands run
+# Usage: tk-log              — show log (newest first)
+#        tk-log <N>          — show last N
+#        tk-log search <re>  — grep the log
+#        tk-log clear        — wipe
+#
+# Logging is enabled by sourcing dotfiles/bashrc (DEBUG trap). Each toolkit
+# command invocation appends a JSONL line to ~/.tk.log with {ts, cwd, cmd}.
+set -euo pipefail
+LOG="$HOME/.tk.log"
+case "${1:-show}" in
+  show|"")
+    [ -f "$LOG" ] || { echo "(empty)"; exit 0; }
+    tac "$LOG" | jq -r '"\(.ts)  \(.cmd)"' | ${PAGER:-less}
+    ;;
+  search)
+    pat="${2:?usage: tk-log search <regex>}"
+    [ -f "$LOG" ] && tac "$LOG" | jq -r '"\(.ts)  \(.cmd)"' | grep -iE "$pat"
+    ;;
+  clear) : > "$LOG"; echo "cleared" ;;
+  [0-9]*)
+    tac "$LOG" 2>/dev/null | head -n "$1" | jq -r '"\(.ts)  \(.cmd)"' ;;
+  *) echo "usage: $0 [show|search <re>|clear|<N>]" >&2; exit 2 ;;
+esac

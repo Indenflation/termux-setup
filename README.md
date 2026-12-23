@@ -85,6 +85,31 @@ termux-toolkit/
 | `tk-ai stop`            | Stop the background llama-server                             |
 | `tk-start`              | tmux layout: Claude Code on left, free toolkit shell on right |
 
+### Credentials & payload authoring
+| Command                         | What it does                                              |
+|---------------------------------|-----------------------------------------------------------|
+| `hashid <hash>`                 | Identify hash type + suggest `crackit --format=` value   |
+| `vault init\|set\|get\|list`    | age-encrypted secret store at `~/.vault.age`              |
+| `revshell <ip> <port> [lang]`   | Generate reverse-shell one-liners (bash/py/php/pwsh/…)    |
+| `qrfile split <file>`           | Split file to QR codes for air-gap exfil                 |
+| `qrfile reassemble <png>...`    | Rebuild a file from scanned QR images                    |
+
+### Automation & observability
+| Command                                      | What it does                                        |
+|----------------------------------------------|-----------------------------------------------------|
+| `cron {start\|list\|add '<expr>' <cmd>\|rm N}` | Schedule toolkit commands via cronie             |
+| `notify <title> [body]`                      | Android notification (pipe stdin for body)          |
+| `tk-log [show\|search <re>\|N]`              | History of every toolkit command run                |
+| `intel-collect [quick\|report\|events]`      | Snapshot devices/ports/APs/phone state to SQLite + diff |
+| `explain [--cloud]`                          | Pipe output here; AI narrates what you're looking at |
+| `apks [user\|system\|<frag>]`                | Installed Android apps + their permissions          |
+
+Example — nightly intel sweep with Android alert when something new shows up:
+```bash
+cron start
+cron add '0 3 * * *' 'intel-collect >> ~/.intel.log 2>&1 && intel-collect events 20 | notify "Intel: new events"'
+```
+
 ### USB & payloads
 | Command                                      | What it does                                           |
 |----------------------------------------------|--------------------------------------------------------|

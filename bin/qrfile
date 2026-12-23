@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# qrfile — split a file into QR codes for air-gap exfil, or reassemble from scans
+# Usage: qrfile split <path> [-o outdir]           — split file into N QR .pngs
+#        qrfile reassemble <png> [<png> ...] [-o file]  — rebuild from scanned PNGs
+# Companion: `snap` to photograph QRs, then pass the photos to reassemble
+exec python "$HOME/termux-toolkit/scripts/qrfile.py" "$@"

@@ -56,9 +56,29 @@
       "scripts": ["usbinfo", "usb-watch", "usb-serial", "usb-request"]
     },
     "payload": {
-      "title": "Payloads — ducky / BadUSB",
-      "blurb": "Author DuckyScript, convert to Digispark/Arduino, drive a Flipper over serial.",
-      "scripts": ["ducky"]
+      "title": "Payloads — ducky / BadUSB / shells",
+      "blurb": "Author DuckyScript, generate reverse shells, exfil via QR.",
+      "scripts": ["ducky", "revshell", "qrfile"]
+    },
+    "creds-id": {
+      "title": "Credentials — identify & store",
+      "blurb": "Identify hash types, age-encrypted vault for secrets.",
+      "scripts": ["hashid", "vault", "crackit"]
+    },
+    "automate": {
+      "title": "Automation & logs",
+      "blurb": "Cron the toolkit, notify the phone, log everything.",
+      "scripts": ["cron", "notify", "tk-log", "intel-collect"]
+    },
+    "forensic": {
+      "title": "Phone forensic / defense",
+      "blurb": "What apps are installed and what can they see.",
+      "scripts": ["apks"]
+    },
+    "meta": {
+      "title": "Meta — explain anything",
+      "blurb": "Pipe any output through `explain` to have the AI narrate it.",
+      "scripts": ["explain"]
     },
     "net": {
       "title": "Network debug",
@@ -108,6 +128,16 @@
     "usb-watch":    { "desc": "poll lsusb and alert on devices plugged/unplugged", "args": "[loop|once|reset]", "complements": ["usbinfo", "usb-serial"] },
     "usb-serial":   { "desc": "list USB serial devices + connect via picocom",      "args": "[list|connect [baud]|send \"txt\" [baud]]", "complements": ["usb-request", "ducky"] },
     "usb-request":  { "desc": "grant Android USB permission for a device",          "args": "[list|<endpoint>|exec <ep> <cmd>]",       "complements": ["usb-serial", "sdr-test"] },
-    "ducky":        { "desc": "DuckyScript author + converter + Flipper delivery",  "args": "{new|list|convert|send-flipper|examples}", "complements": ["usb-serial"] }
+    "ducky":        { "desc": "DuckyScript author + converter + Flipper delivery",  "args": "{new|list|convert|send-flipper|examples}", "complements": ["usb-serial"] },
+    "hashid":       { "desc": "identify hash type from a string",                   "args": "<hash>",           "complements": ["crackit"] },
+    "vault":        { "desc": "age-encrypted local secret store",                   "args": "{init|set|get|list|rm|export}", "complements": [] },
+    "revshell":     { "desc": "generate reverse-shell one-liners for a listener",   "args": "<lhost> <lport> [lang]", "complements": ["ducky"] },
+    "qrfile":       { "desc": "split a file to QR codes / reassemble from scans",   "args": "{split|reassemble}", "complements": ["snap", "ocr"] },
+    "cron":         { "desc": "schedule toolkit commands via cronie",               "args": "{start|stop|list|add|rm|examples}", "complements": ["notify", "intel-collect", "zeroday"] },
+    "notify":       { "desc": "Android notification via Termux:API",                "args": "<title> [body]",   "complements": ["cron"] },
+    "apks":         { "desc": "list installed Android apps + perms",                "args": "[user|system|<frag>]", "complements": ["phonestat"] },
+    "tk-log":       { "desc": "history of toolkit commands run",                    "args": "[show|search <re>|clear|N]", "complements": ["explain"] },
+    "explain":      { "desc": "pipe any output here; AI narrates what it means",    "args": "[--cloud] [--file F]", "complements": [] },
+    "intel-collect":{ "desc": "snapshot devices/ports/APs/phone state to SQLite",   "args": "[collect|quick|report|events N]", "complements": ["whos-here", "survey", "aps", "notify"] }
   }
 }
