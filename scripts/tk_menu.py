@@ -19,13 +19,22 @@ from rich.prompt import Prompt
 TK = Path(os.environ.get("TK_HOME", Path.home() / "termux-toolkit"))
 BIN = TK / "bin"
 MANIFEST = TK / "scripts" / "manifest.json"
+# Root-only tools live apart in root/ and show up only on phones marked with ~/.tk-root
+ROOT = TK / "root"
+ROOTED = (Path.home() / ".tk-root").exists()
 
 console = Console()
 
 
 def load_manifest():
     with open(MANIFEST) as f:
-        return json.load(f)
+        m = json.load(f)
+    if ROOTED and (ROOT / "manifest.json").exists():
+        with open(ROOT / "manifest.json") as f:
+            extra = json.load(f)
+        m["categories"].update(extra["categories"])
+        m["scripts"].update(extra["scripts"])
+    return m
 
 
 def pick(options: list[tuple[str, str]], title: str, allow_back=True, allow_quit=True) -> str | None:
@@ -55,7 +64,7 @@ def pick(options: list[tuple[str, str]], title: str, allow_back=True, allow_quit
 
 
 def run_script(name: str, manifest: dict) -> int:
-    script_path = BIN / name
+    script_path = ROOT / "bin" / name if ROOTED and (ROOT / "bin" / name).exists() else BIN / name
     meta = manifest["scripts"].get(name, {})
     args_hint = meta.get("args", "")
     desc = meta.get("desc", "")
@@ -108,8 +117,6 @@ def main():
         console.print(f"[red]manifest missing: {MANIFEST}[/]")
         sys.exit(2)
 
-    m = load_manifest()
-
     # banner
     console.print(Panel.fit(
         "[bold cyan]tk-menu[/] — browse toolkit by category\n"
@@ -117,6 +124,7 @@ def main():
         border_style="cyan"))
 
     while True:
+        m = load_manifest()  # reload, so synced changes appear without a restart
         cats = m["categories"]
         opts = [(k, v["title"]) for k, v in cats.items()]
         cat_key = pick(opts, title="Categories", allow_back=False)

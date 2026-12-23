@@ -1,0 +1,14 @@
+{
+  "categories": {
+    "root": {
+      "title": "ROOT — rooted phone only",
+      "blurb": "Needs Magisk root. Tap Grant when asked.",
+      "scripts": ["rootcheck", "kali", "tk-sync"]
+    }
+  },
+  "scripts": {
+    "rootcheck": { "desc": "Is root working? Shows Magisk, SELinux and kernel info", "args": "", "complements": ["kali"] },
+    "kali": { "desc": "Open the Kali Linux chroot", "args": "[user] [command]", "complements": [] },
+    "tk-sync": { "desc": "Pull the latest toolkit from GitHub", "args": "[watch]", "complements": [] }
+  }
+}

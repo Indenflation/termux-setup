@@ -1,0 +1,5 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# kali — open the Kali Linux chroot
+# Usage: kali [user] [command]      (default user: the name in ~/.tk-kali-user, else root)
+[ $# -eq 0 ] && set -- "$(cat "$HOME/.tk-kali-user" 2>/dev/null || echo root)"
+exec su -mm -c "sh /data/local/bin/kali $*"

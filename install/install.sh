@@ -32,6 +32,9 @@ done
 chmod 600 "$HOME/.ssh/config"
 chmod +x "$TK/bin/"*
 
+# Rooted phones: re-apply the root-only part (see root/README.md)
+if [ -f "$HOME/.tk-root" ]; then bash "$TK/root/install.sh"; fi
+
 # Reload termux settings if we're inside termux
 command -v termux-reload-settings >/dev/null && termux-reload-settings || true
 

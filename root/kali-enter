@@ -1,0 +1,16 @@
+#!/system/bin/sh
+# Enter the Kali chroot. Usage: kali [user] [command...]   (needs root)
+R=/data/local/kali
+if [ "$(id -u)" != 0 ]; then exec su -mm -c "sh /data/local/bin/kali $*"; fi
+m() { grep -q " $2 " /proc/mounts || mount $1 "$2"; }
+grep -q " $R " /proc/mounts || { mount --bind $R $R && mount -o remount,bind,suid,dev,exec $R; }
+m "--bind /dev" $R/dev
+m "--bind /dev/pts" $R/dev/pts
+m "-t proc proc" $R/proc
+m "--bind /sys" $R/sys
+mkdir -p $R/dev/shm 2>/dev/null; m "-t tmpfs -o mode=1777 tmpfs" $R/dev/shm
+[ -d $R/sdcard ] && m "--bind /data/media/0" $R/sdcard
+U=${1:-root}; [ $# -gt 0 ] && shift
+unset LD_PRELOAD LD_LIBRARY_PATH PREFIX TMPDIR
+export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin TERM=${TERM:-xterm-256color} LANG=C.UTF-8
+if [ $# -gt 0 ]; then exec chroot $R /bin/su - "$U" -c "$*"; else exec chroot $R /bin/su - "$U"; fi

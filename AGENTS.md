@@ -31,6 +31,12 @@ Internalize these — they rule out ~30 % of ideas you might otherwise have:
 | Load kernel modules                   | Not possible                                 |
 | SIM / telephony beyond read-only info | Not possible                                 |
 
+### Rooted phones: `root/`
+
+One device (Galaxy S22, Magisk) is rooted. Root-only tools live in `root/` with their own `bin/` and
+`manifest.json`, and are active only where `~/.tk-root` exists. Anything that calls `su` goes there;
+everything in the main `bin/` must keep working without root. See `root/README.md`.
+
 ## 3. Architecture
 
 Dataflow from user intent down to physical world:

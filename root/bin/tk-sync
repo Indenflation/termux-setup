@@ -1,0 +1,19 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# tk-sync — pull the latest toolkit from GitHub; never touches local edits
+# Usage: tk-sync          — sync once
+#        tk-sync watch    — sync every 10 minutes (one copy at a time)
+TK="$HOME/termux-toolkit"; LOG="$HOME/.tk-sync.log"
+sync_once() {
+  git -C "$TK" fetch -q 2>/dev/null || { echo "offline"; return 1; }
+  local up; up=$(git -C "$TK" rev-parse --abbrev-ref '@{u}' 2>/dev/null) || { echo "branch has no GitHub copy yet"; return 1; }
+  local ahead behind; read -r ahead behind < <(git -C "$TK" rev-list --left-right --count "HEAD...$up")
+  if [ -n "$(git -C "$TK" status --porcelain)" ]; then echo "unsaved local edits: commit them first ($behind new on GitHub)"; return 1; fi
+  if [ "$ahead" -gt 0 ] && [ "$behind" -gt 0 ]; then echo "both sides changed: run git pull"; return 1; fi
+  if [ "$behind" -gt 0 ]; then git -C "$TK" merge -q --ff-only "$up" && echo "updated: $behind new commit(s)"; return; fi
+  if [ "$ahead" -gt 0 ]; then echo "$ahead commit(s) here not pushed yet"; else echo "up to date"; fi
+}
+if [ "${1:-}" = watch ]; then
+  exec 9>"$HOME/.tk-sync.lock"; flock -n 9 || exit 0
+  while :; do echo "$(date '+%F %T') $(sync_once)" >"$LOG"; sleep 600; done
+fi
+sync_once

@@ -93,3 +93,8 @@ if [ -z "$TK_BANNER_SHOWN" ]; then
   echo "  termux-toolkit loaded — try: tk-help | nmapscan <host> | rangescan <cidr>"
   echo
 fi
+
+# --- Rooted phones only (see root/README.md) ---
+if [ -f "$HOME/.tk-root" ] && [ -f "$HOME/termux-toolkit/root/shell.bash" ]; then
+  source "$HOME/termux-toolkit/root/shell.bash"
+fi

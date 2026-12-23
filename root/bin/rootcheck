@@ -1,0 +1,10 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# rootcheck — is root working? Shows Magisk, SELinux and kernel info
+# Usage: rootcheck
+if ! out=$(su -c 'id -u; magisk -v; getenforce; uname -r' 2>&1) || [ "${out%%$'\n'*}" != 0 ]; then
+  echo "No root: $out"
+  echo "Turn Termux on in Magisk > Superuser."
+  exit 1
+fi
+{ read -r _; read -r m; read -r s; read -r k; } <<<"$out"
+printf 'root:    yes\nmagisk:  %s\nselinux: %s\nkernel:  %s\n' "$m" "$s" "$k"
