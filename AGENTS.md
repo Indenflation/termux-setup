@@ -31,7 +31,102 @@ Internalize these — they rule out ~30 % of ideas you might otherwise have:
 | Load kernel modules                   | Not possible                                 |
 | SIM / telephony beyond read-only info | Not possible                                 |
 
-## 3. Repo layout
+## 3. Architecture
+
+Dataflow from user intent down to physical world:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                               USER SURFACES                                  │
+│                                                                              │
+│   natural-language           hierarchical pick        raw shell              │
+│   ───────────────────        ──────────────────        ──────────            │
+│   tk-ai   (local Qwen)        tk-menu                  direct invocation     │
+│   tk-ai cloud (Claude)        (manifest-driven)        e.g. `nmapscan ...`   │
+│       │        │                 │                           │               │
+│       ▼        ▼                 │                           │               │
+│   llama-     claude -p           │                           │               │
+│   server     / anthropic         │                           │               │
+│   :8710       SDK                │                           │               │
+│       │        │                 │                           │               │
+│       └────┬───┘                 │                           │               │
+│            │                     │                           │               │
+│            ▼                     ▼                           ▼               │
+│     ┌───────────────────────────────────────────────────────────────┐        │
+│     │          scripts/manifest.json   (categories + complements)    │        │
+│     └───────────────────────────────────────────────────────────────┘        │
+│                                   │                                          │
+│                                   ▼                                          │
+└─────────────────────────────────────────────────────────────────────────────┘
+                                    │
+┌───────────────────────────────────▼─────────────────────────────────────────┐
+│                         bin/   (37 single-purpose scripts)                   │
+│                                                                              │
+│  recon      web       wireless   creds     nfc       physical   sensors      │
+│  ─────      ───       ────────   ─────     ───       ────────   ───────      │
+│  whos-here  webhead   aps        crackit   nfcread   snap       sense        │
+│  pingsweep  cert      channels              nfcusb   key-analyze battery     │
+│  nmapscan   open-port wifiinfo                       qr         say          │
+│  rangescan            watch-wifi                     ocr        phonestat    │
+│  survey                                                                      │
+│  ai-recon                                                                    │
+│                                                                              │
+│  sdr          anon              net         intel                            │
+│  ───          ────              ───         ─────                            │
+│  sdr-test     anon              netdebug    zeroday                          │
+│  sdr-spectrum vpn               speed                                        │
+│  adsb         exit-ip           sniff-dns                                    │
+│               dns-leak          usbinfo                                      │
+│               useragent                                                      │
+│               scrub                                                          │
+└──┬──────┬──────┬──────┬──────┬───────┬─────────┬─────────┬──────────────────┘
+   │      │      │      │      │       │         │         │
+   ▼      ▼      ▼      ▼      ▼       ▼         ▼         ▼
+ nmap   curl   libnfc  tor    rtl_*   termux-   tcpdump   NVD /
+ tshark bash   mfoc    privoxy dump   camera-   ss        CISA
+ john   openssl        wg/ovpn multimon sensor-  dig       KEV
+ aircrack                             nfc-...   whois     HTTP APIs
+   │      │      │      │      │       │         │         │
+   ▼      ▼      ▼      ▼      ▼       ▼         ▼         ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                       PHYSICAL / NETWORK                          │
+│                                                                   │
+│   LAN       Internet    USB-OTG         Phone hardware            │
+│   ───       ────────    ───────         ──────────────            │
+│   nmap →    tor exit →  RTL-SDR dongle  camera (back/front)       │
+│   arp →     VPN exit →  PN532 reader    NFC coil                  │
+│   tcpdump → Cloudflare  ACR122U         accelerometer, gyro, GPS  │
+│   DNS →                 Flipper serial  wifi radio, cell radio    │
+│                                                                   │
+│       │                                                           │
+│       └── CISA KEV, NVD 2.0 ─────── fetched by `zeroday` ──┐     │
+│                                                             │     │
+│                                                   state in ~/.*   │
+└───────────────────────────────────────────────────────────────────┘
+                                                             │
+                                                             ▼
+┌───────────────────────────────────────────────────────────────────┐
+│                         STATE (outside repo)                       │
+│                                                                    │
+│  ~/photos/*.jpg      snap output, key-analyze input                │
+│  ~/scans/            nmap xml/gnmap/nmap results                   │
+│  ~/sdr/*.csv         sdr-spectrum sweeps                           │
+│  ~/vpn/*.{conf,ovpn} user-provided VPN profiles                    │
+│  ~/.tor/             tor data dir + cookie + privoxy log           │
+│  ~/.watch-wifi.last  LAN snapshot for diffing                      │
+│  ~/.zeroday.state    seen CVE IDs                                  │
+│  ~/.tk-ai.{pid,log}  llama-server lifecycle                        │
+└───────────────────────────────────────────────────────────────────┘
+```
+
+Key invariants the diagram encodes:
+
+1. **manifest.json is the hub.** Both `tk-ai` and `tk-menu` route through it; `bin/` scripts never reference the manifest. Adding a script means (a) putting it in `bin/`, (b) registering it in the manifest.
+2. **AI never executes directly.** Every script invocation (from `tk-ai` or `tk-menu`) passes through a confirm prompt before it runs. The user is always the final gate.
+3. **State lives outside the repo.** The repo stays clone-clean. State paths are under `$HOME/.*` or `$HOME/<dir>/`.
+4. **Physical edges are per-script.** Camera, NFC, SDR, and wireless are each reached by exactly one or two scripts. That means replacing or mocking a physical layer (e.g. for testing on a laptop) is a localised change.
+
+## 4. Repo layout
 
 ```
 ~/termux-toolkit/
@@ -68,7 +163,7 @@ Version control + live edit. User edits `dotfiles/bashrc`; `~/.bashrc` is a syml
 
 Space: `src/llama.cpp` alone is ~800 MB post-build. These are reproducible — the repo has build/fetch scripts, not artifacts. A fresh clone runs `install/install.sh` + `install/fetch-model.sh` (and if they want SDR/crackers, follows the "From source" section of README).
 
-## 4. All commands (37 as of writing)
+## 5. All commands (37 as of writing)
 
 Every command in `bin/` has a **2-line header** of the form:
 ```
@@ -113,7 +208,7 @@ Every command in `bin/` has a **2-line header** of the form:
 - **`tk-ai`** local mode runs an ephemeral llama-server as a detached process at `127.0.0.1:8710`. The server survives Python exits; `tk-ai stop` kills it. The 1.5B Qwen model consumes ~1.5 GB RAM.
 - **`tk-ai` cloud mode** prefers `ANTHROPIC_API_KEY` (direct `anthropic` SDK call). If absent, shells to `claude -p`. On this device the `claude` CLI binary install was skipped — user needs to run `node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"` for the CLI route to work.
 
-## 5. State / persistence locations
+## 6. State / persistence locations
 
 Anything written at runtime lives outside the repo (so clones stay clean):
 
@@ -130,7 +225,7 @@ Anything written at runtime lives outside the repo (so clones stay clean):
 | `~/.vpn.state`, `~/.vpn.ovpn.pid`| `vpn`               | active tunnel tracker                 |
 | `~/.bash_history`                | bash                | wiped by `scrub go`                   |
 
-## 6. Dependencies — what is where
+## 7. Dependencies — what is where
 
 ### Termux `pkg` packages (reproducible via `pkg install -y …`)
 
@@ -164,7 +259,7 @@ Extra repos enabled: **root-repo**, **x11-repo**, **tur-repo** (via `pkg install
 - **aircrack-ng** — `./configure --with-experimental --disable-libnl`; only offline tools work (airodump-ng/aireplay-ng are present but non-functional on non-root).
 - **llama.cpp** — cmake with `GGML_NATIVE=ON`; install `llama-cli` + `llama-server`.
 
-## 7. Known workarounds / gotchas
+## 8. Known workarounds / gotchas
 
 (These are also in `~/.claude/projects/-data-data-com-termux-files-home/memory/feedback_termux_install.md` as a Claude memory, but noting here for non-Claude agents.)
 
@@ -179,7 +274,7 @@ Extra repos enabled: **root-repo**, **x11-repo**, **tur-repo** (via `pkg install
 - **rtl-sdr build** — patch out `rtl_adsb` as described above.
 - **llama-server detaching** — the Python wrapper used to register an atexit that killed it when `tk-ai serve` returned; now stripped. Server is a true daemon; kill with `tk-ai stop`.
 
-## 8. How to extend
+## 9. How to extend
 
 ### Add a new script
 
@@ -207,7 +302,7 @@ Options the user has floated:
 - Push-notification monitor via `termux-notification` for `zeroday watch`
 - Scheduled runs via **Termux:Boot** APK (install separately, drop scripts in `~/.termux/boot/`)
 
-## 9. Clone + first-boot recipe
+## 10. Clone + first-boot recipe
 
 On a fresh Termux install:
 
@@ -234,7 +329,7 @@ bash install/fetch-model.sh                # downloads Qwen GGUF (~1 GB)
 # for john/aircrack:  same
 ```
 
-## 10. Testing / sanity checks
+## 11. Testing / sanity checks
 
 There is **no test suite**. Smoke-test manually:
 - `tk-menu` → pick `sensors` → `phonestat` → should show battery/wifi/mem
@@ -247,7 +342,7 @@ For debugging:
 - tor log: `~/.tor/`
 - privoxy log: `~/.tor/privoxy.log`
 
-## 11. Conventions
+## 12. Conventions
 
 - **Script headers:** `# name — one-line purpose` on line 2, `# Usage: …` next. tk_menu parses first 6 lines looking for this.
 - **Confirm-before-destructive:** `scrub` requires explicit `go` arg. `anon off` prints the env-unset lines but doesn't inject them. No command should delete data without confirmation.
@@ -255,14 +350,14 @@ For debugging:
 - **Output style:** plain text unless `jq`-able JSON is useful (ai-recon, sense, battery). Keep stdout machine-parseable where possible.
 - **Commits:** terse subject, body explains the "why". Repo pushes without prompt thanks to `gh` as git credential helper (configured in `dotfiles/gitconfig`).
 
-## 12. What this toolkit is NOT
+## 13. What this toolkit is NOT
 
 - Not a replacement for a laptop + Kali. Bigger ops belong on real hardware.
 - Not full-phone VPN — only Termux-scoped. Use Android VPN apps for full coverage.
 - Not stealth. Everything the user runs here is visible to the phone OS, their VPN provider, and their ISP (with VPN unmasking the first two).
 - Not a defensive EDR — it's offense-and-recon tooling. No logging or alerting for defensive purposes.
 
-## 13. Useful references
+## 14. Useful references
 
 - Termux packaging repo: https://github.com/termux/termux-packages
 - Termux:API docs (CLI commands): `termux-api-package` README

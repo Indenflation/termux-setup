@@ -1,0 +1,48 @@
+MIT License
+
+Copyright (c) 2026 delporth
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+-------------------------------------------------------------------------------
+Authorised-use notice
+-------------------------------------------------------------------------------
+
+This repository bundles network-scanning, wireless, NFC, credential-testing,
+anonymity-routing, and radio-reception tooling. These are DUAL-USE: the same
+scripts that debug your own network can be misused against networks you do
+not own or have not been authorised to test.
+
+By cloning, installing, or running anything in this repository you confirm
+that you will only run it against:
+
+  * systems and networks that you own, or
+  * targets for which you hold documented written authorisation
+    (e.g. a signed pentest engagement, a CTF rules-of-engagement, a lab
+    sandbox, or your employer's authorised security-research programme),
+    or
+  * educational / research use that does not reach a third-party system.
+
+The author provides no warranty and accepts no liability for misuse.
+Unauthorised access to computer systems is a criminal offence in most
+jurisdictions — including the Computer Fraud and Abuse Act (US), the
+Computer Misuse Act (UK/ZA), the Cybercrimes Act (ZA), and comparable laws
+elsewhere. You alone are responsible for ensuring your use is lawful.
+
+If you cannot agree to the above, do not use this software.

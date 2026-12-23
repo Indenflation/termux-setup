@@ -135,6 +135,13 @@ Special inputs: `help`, `scripts`, `!raw <cmd>`, `reset`, `stop`, `quit`.
 
 ## Legal
 
-These tools are for authorised use only — your own networks, consented engagements,
-CTFs, hobby/learning. Physical key analysis is for keys you own or are authorised
-to decode. You know the rules; the toolkit just makes the work faster.
+Licensed **MIT** with an explicit **authorised-use notice** (see [`LICENSE`](LICENSE)).
+These tools are for your own networks, consented engagements, CTFs, hobby/learning.
+Physical key analysis is for keys you own or are authorised to decode.
+
+## For AI agents
+
+A comprehensive handoff doc lives at [`AGENTS.md`](AGENTS.md) (also mirrored as
+`CLAUDE.md` for Claude Code sessions). It covers the architecture, every script's
+non-obvious behaviour, Android non-root constraints, state locations, dependency
+origins, workarounds, and how to extend the toolkit.
