@@ -75,14 +75,14 @@ termux-toolkit/
 | `sdr-spectrum <low> <high> [bin] [dur]` | Power scan a frequency range → CSV               |
 | `adsb view\|net`                     | Aircraft tracking via RTL-SDR on 1090MHz            |
 
-### AI driving (tk-ai) + hierarchical menu (tk-menu)
+### TUI / AI surfaces
 | Command                 | What it does                                                 |
 |-------------------------|--------------------------------------------------------------|
-| `tk-menu`               | Browse by category → script → run → auto-suggest complements (no AI, instant) |
+| **`tk-ui`**             | **Touch-first** Textual TUI — tap categories, scripts, buttons. Args input, live output, complement chips. Best on a phone screen. |
+| `tk-menu`               | Numeric picker (type a number). No mouse needed, works everywhere. |
 | `tk-ai`                 | Natural language → **local Qwen 1.5B** picks a script → confirm → run |
-| `tk-ai cloud`           | Same TUI but **Claude** does the routing (needs `ANTHROPIC_API_KEY` or working `claude` CLI) |
-| `tk-ai serve`           | Launch the background llama-server (local mode only)         |
-| `tk-ai stop`            | Stop the background llama-server                             |
+| `tk-ai cloud`           | Same but **Claude** does the routing (needs `ANTHROPIC_API_KEY` or working `claude` CLI) |
+| `tk-ai serve`/`stop`    | Launch/stop the background llama-server (local mode only)    |
 | `tk-start`              | tmux layout: Claude Code on left, free toolkit shell on right |
 
 ### Credentials & payload authoring

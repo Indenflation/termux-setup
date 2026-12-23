@@ -78,7 +78,7 @@
     "meta": {
       "title": "Meta — explain anything",
       "blurb": "Pipe any output through `explain` to have the AI narrate it.",
-      "scripts": ["explain"]
+      "scripts": ["explain", "tk-ui", "tk-menu", "tk-ai"]
     },
     "net": {
       "title": "Network debug",
@@ -139,6 +139,9 @@
     "tk-log":       { "desc": "history of toolkit commands run",                    "args": "[show|search <re>|clear|N]", "complements": ["explain"] },
     "explain":      { "desc": "pipe any output here; AI narrates what it means",    "args": "[--cloud] [--file F]", "complements": [] },
     "intel-collect":{ "desc": "snapshot devices/ports/APs/phone state to SQLite", "args": "[collect|quick|report|events N] [--explain] [--notify] [--ntfy]", "complements": ["whos-here", "survey", "aps", "notify", "ntfy", "explain"] },
-    "ntfy":         { "desc": "cross-device push via ntfy.sh (phone + laptop + browser)", "args": "{init|status|test} or <title> [body] [--priority] [--tags] [--click]", "complements": ["notify", "intel-collect", "zeroday"] }
+    "ntfy":         { "desc": "cross-device push via ntfy.sh (phone + laptop + browser)", "args": "{init|status|test} or <title> [body] [--priority] [--tags] [--click]", "complements": ["notify", "intel-collect", "zeroday"] },
+    "tk-ui":        { "desc": "touch-friendly Textual TUI — tap categories/scripts/buttons", "args": "", "complements": ["tk-menu", "tk-ai"] },
+    "tk-menu":      { "desc": "numeric picker TUI (works without mouse)",           "args": "", "complements": ["tk-ui"] },
+    "tk-ai":        { "desc": "natural-language driver (local Qwen or cloud Claude)", "args": "[cloud]", "complements": ["tk-ui"] }
   }
 }

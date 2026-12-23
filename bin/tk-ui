@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# tk-ui — touch-friendly Textual TUI for the toolkit
+# Usage: tk-ui
+# Tap category → tap script → fill args → tap Run. Chain via complement chips.
+# Keyboard works too: arrows / enter / escape / ctrl+r (run) / b (back) / q (quit).
+exec python "$HOME/termux-toolkit/scripts/tk_ui.py" "$@"
