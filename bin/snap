@@ -1,0 +1,17 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# snap — take a photo with the phone camera, save under ~/photos, print path
+# Usage: snap [front|back]   (default: back)
+set -euo pipefail
+side="${1:-back}"
+mkdir -p "$HOME/photos"
+ts=$(date +%Y%m%d-%H%M%S)
+out="$HOME/photos/${ts}.jpg"
+cam_id=0
+[ "$side" = "front" ] && cam_id=1
+if ! command -v termux-camera-photo >/dev/null; then
+  echo "ERR: termux-camera-photo missing — install the Termux:API APK from F-Droid/Play Store" >&2
+  exit 2
+fi
+termux-camera-photo -c "$cam_id" "$out"
+ln -sf "$out" "$HOME/photos/latest.jpg"
+echo "$out"

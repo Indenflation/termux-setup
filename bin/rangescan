@@ -1,0 +1,14 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# rangescan — discover live hosts on a CIDR (ARP + ICMP), then list open-port summary
+# Usage: rangescan <cidr>    e.g. rangescan 192.168.1.0/24
+set -euo pipefail
+cidr="${1:?usage: rangescan <cidr>}"
+mkdir -p "$HOME/scans"
+out="$HOME/scans/range_$(echo "$cidr" | tr '/' '_')_$(date +%Y%m%d-%H%M%S)"
+echo "[*] Discovering live hosts on $cidr ..."
+nmap -sn -oG "${out}_discover.gnmap" "$cidr" | tee "${out}_discover.txt"
+hosts=$(awk '/Up$/ {print $2}' "${out}_discover.gnmap")
+[ -z "$hosts" ] && { echo "no hosts up"; exit 0; }
+echo
+echo "[*] Running top-100 TCP scan against: $hosts"
+nmap -sT -T4 --top-ports 100 -oA "${out}_tcp" $hosts

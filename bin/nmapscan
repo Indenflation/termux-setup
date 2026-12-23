@@ -1,0 +1,20 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# nmapscan — opinionated nmap wrapper with saved output under ~/scans
+# Usage: nmapscan <host-or-cidr> [profile]
+#        profiles: quick (default) | full | vuln | udp | discover
+set -euo pipefail
+target="${1:?usage: nmapscan <target> [profile]}"
+profile="${2:-quick}"
+mkdir -p "$HOME/scans"
+safe=$(echo "$target" | tr '/:' '__')
+out="$HOME/scans/${safe}_${profile}_$(date +%Y%m%d-%H%M%S)"
+case "$profile" in
+  quick)    nmap -sT -T4 --top-ports 100 -oA "$out" "$target" ;;
+  full)     nmap -sT -T4 -p- -sV -oA "$out" "$target" ;;
+  vuln)     nmap -sT -T4 -sV --script vuln -oA "$out" "$target" ;;
+  udp)      nmap -sU -T4 --top-ports 50 -oA "$out" "$target" ;;
+  discover) nmap -sn -oA "$out" "$target" ;;
+  *) echo "unknown profile: $profile" >&2; exit 2 ;;
+esac
+echo
+echo "Saved: ${out}.{nmap,xml,gnmap}"

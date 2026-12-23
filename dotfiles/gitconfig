@@ -1,0 +1,32 @@
+# termux-toolkit: ~/.gitconfig
+[init]
+	defaultBranch = main
+[pull]
+	rebase = true
+[rebase]
+	autoStash = true
+[fetch]
+	prune = true
+[core]
+	editor = nano
+	pager = less -FRX
+[color]
+	ui = auto
+[alias]
+	st = status -sb
+	co = checkout
+	br = branch
+	ci = commit
+	lg = log --graph --pretty=format:'%C(auto)%h%d %s %C(dim)(%cr) %an' --abbrev-commit
+	ll = log --pretty=format:'%C(auto)%h %s %C(dim)%an, %cr'
+	last = log -1 HEAD --stat
+	unstage = reset HEAD --
+	amend = commit --amend --no-edit
+	wipe = !git reset --hard && git clean -fd
+	undo = reset --soft HEAD~1
+[push]
+	default = current
+	autoSetupRemote = true
+[user]
+	email = delporth112@gmail.com
+	name = delporth

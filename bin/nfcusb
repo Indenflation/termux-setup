@@ -1,0 +1,14 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# nfcusb — scan NFC tags via an attached USB reader (PN532, ACR122U) using libnfc
+# Usage: nfcusb list      — show attached readers
+#        nfcusb poll      — poll for a tag and dump info
+#        nfcusb mfoc <keyfile.mfd>  — Mifare Classic key recovery (requires mfoc built from src)
+set -euo pipefail
+case "${1:-poll}" in
+  list) nfc-list ;;
+  poll) nfc-list -v ;;
+  mfoc) shift; if command -v mfoc >/dev/null; then mfoc -O "${1:-mfoc-output.mfd}"; else
+         echo "mfoc not installed — see ~/termux-toolkit/docs/nfc.md to build from source" >&2; exit 2; fi ;;
+  mfcuk) shift; mfcuk "$@" ;;
+  *) echo "usage: $0 {list|poll|mfoc|mfcuk}" >&2; exit 2 ;;
+esac

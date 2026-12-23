@@ -1,0 +1,15 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# key-analyze — given a photo of a pin-tumbler key, detect the bitting profile.
+# Usage: key-analyze [path-to-image]   (default: latest snap)
+#
+# Workflow:
+#   1. Hold the key flat on contrasting background with a COIN (24mm penny/R5)
+#      as a scale reference right next to it, keep camera parallel to key face
+#   2. $ snap   # take photo
+#   3. $ key-analyze
+# The script runs OpenCV edge-detection and outputs bitting depth estimates
+# in a 6-pin profile (adjustable). Pairs well with AI vision for verification.
+set -euo pipefail
+img="${1:-$HOME/photos/latest.jpg}"
+[ -f "$img" ] || { echo "ERR: image not found: $img" >&2; exit 2; }
+python "$HOME/termux-toolkit/scripts/key_analyze.py" "$img"

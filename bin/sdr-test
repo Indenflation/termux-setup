@@ -1,0 +1,8 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# sdr-test — verify the RTL-SDR dongle is detected + working
+set -euo pipefail
+echo "=== USB ==="
+lsusb 2>&1 | grep -i 'RTL\|Realtek' || echo "no RTL-SDR seen on USB"
+echo
+echo "=== rtl_test (5s capture) ==="
+timeout 5 rtl_test -t 2>&1 || true

@@ -1,0 +1,75 @@
+# termux-toolkit
+
+Portable Termux config + AI-friendly scripts for IT / pentest / hobbyist work on the go.
+
+## Install on a new phone
+
+```bash
+pkg install -y git
+git clone <this-repo-url> ~/termux-toolkit
+bash ~/termux-toolkit/install/install.sh
+# Then install the Termux:API APK from F-Droid/Play (needed for sensors/camera/NFC)
+```
+
+Then open a new shell or run `exec bash -l`.
+
+## What's here
+
+```
+termux-toolkit/
+├── bin/           # user-facing commands (added to PATH via bashrc)
+├── scripts/       # Python helpers used by bin/
+├── dotfiles/      # bashrc, tmux.conf, gitconfig, ssh_config, termux.properties
+├── install/       # install.sh (symlinks dotfiles)
+├── src/           # source builds (rtl-sdr, multimon-ng, dump1090, mfoc)
+├── go/            # Go-installed binaries (gobuster, ffuf, subfinder)
+└── docs/          # extended notes (NFC hardware, SDR, legal)
+```
+
+## Commands (in `bin/`)
+
+| Command        | What it does                                                        |
+|----------------|---------------------------------------------------------------------|
+| `snap [front\|back]` | Take a photo → `~/photos/latest.jpg` → print path           |
+| `sense list\|<sensor>\|all\|gps` | Read phone sensors as JSON                        |
+| `ocr [image]`  | Tesseract OCR of latest or given image                              |
+| `nfcread`      | Read NFC tag via phone NFC (Termux:API)                             |
+| `nfcusb list\|poll\|mfoc\|mfcuk` | libnfc tools for USB readers (PN532, ACR122U)     |
+| `nmapscan <t> [profile]` | nmap wrapper, saves to `~/scans/`, profiles: quick/full/vuln/udp/discover |
+| `rangescan <cidr>` | Discover live hosts + top-port sweep                            |
+| `wifiinfo`     | Current wifi + nearby SSIDs + interfaces                            |
+| `netdebug`     | One-shot DNS/route/gateway/latency sanity dump                      |
+| `usbinfo`      | lsusb + /sys USB + dmesg tail                                       |
+| `sdr-test`     | Verify RTL-SDR dongle                                               |
+| `sdr-spectrum <low> <high> [bin] [dur]` | Power scan a frequency range → CSV     |
+| `adsb view\|net` | Aircraft tracking via RTL-SDR on 1090MHz                          |
+| `key-analyze [img]` | Photo-to-bitting pin-tumbler key analysis (Pillow pipeline)    |
+| `ai-recon <host>` | One-shot JSON recon bundle for AI consumption                    |
+
+## Quality-of-life
+
+- `tk` → cd to toolkit dir
+- `tk-help` → show this README
+- `j <partial-path>` → cd by frecency (zoxide)
+- `Ctrl-R` → fuzzy history search (fzf)
+- `ls` → eza with icons + git info
+- `cat` → bat with syntax highlighting
+- Prompt shows git branch + exit code colouring
+- Tmux prefix is `Ctrl-a` with `|` and `-` for splits
+- SSH: `ssh phone` reaches `hendrik@100.107.246.55`
+
+## Hardware notes
+
+- **RTL-SDR dongle** — plug into USB-OTG adapter. Needs the *RTL-SDR Driver* APK
+  (from F-Droid) to handle Android USB permissions, then run `rtl_tcp` from that
+  app; `rtl_test`/`rtl_fm`/`rtl_power` in Termux will attach to it.
+- **PN532 / ACR122U NFC reader** — USB-OTG, see `docs/nfc.md`.
+- **Flipper Zero** — connect via USB, expose as serial in Termux; see `docs/nfc.md`.
+- **Camera** — needs *Termux:API* APK. On first run Android will prompt for camera
+  permission (grant it to the API app, not Termux itself).
+
+## Legal
+
+These tools are for authorised use only — your own networks, consented engagements,
+CTFs, hobby/learning. Physical key analysis is for keys you own or are authorised
+to decode. You know the rules; the toolkit just makes the work faster.

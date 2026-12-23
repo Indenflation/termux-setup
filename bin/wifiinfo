@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# wifiinfo — dump current wifi state (ssid, bssid, freq, signal, IP)
+set -euo pipefail
+if command -v termux-wifi-connectioninfo >/dev/null; then
+  termux-wifi-connectioninfo
+else
+  echo "{}"
+fi
+echo
+command -v termux-wifi-scaninfo >/dev/null && { echo "---scan---"; termux-wifi-scaninfo; } || true
+echo
+echo "---interfaces---"
+ip -o addr show 2>/dev/null || ifconfig

@@ -1,0 +1,11 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# usbinfo — dump attached USB devices (needs root for /sys access, but lsusb usually works via OTG)
+set -euo pipefail
+echo "=== lsusb ==="
+lsusb 2>&1 || true
+echo
+echo "=== /sys/bus/usb/devices ==="
+ls /sys/bus/usb/devices/ 2>&1 || echo "no /sys access"
+echo
+echo "=== dmesg | tail ==="
+dmesg 2>/dev/null | tail -20 || echo "dmesg needs root"

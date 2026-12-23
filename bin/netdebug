@@ -1,0 +1,22 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# netdebug — one-shot network sanity: DNS, default route, gateway ping, public IP, latency
+set -euo pipefail
+echo "=== Default route ==="
+ip route 2>/dev/null | grep default || route -n 2>/dev/null | grep '^0.0.0.0'
+gw=$(ip route 2>/dev/null | awk '/default/ {print $3; exit}')
+echo
+echo "=== Gateway ping ($gw) ==="
+[ -n "${gw:-}" ] && ping -c 3 -W 1 "$gw" || echo "no gateway"
+echo
+echo "=== DNS test ==="
+for host in google.com cloudflare.com; do
+  r=$(dig +time=2 +tries=1 +short "$host" @1.1.1.1 | head -1)
+  echo "$host -> $r"
+done
+echo
+echo "=== Public IP / Latency ==="
+curl -s --max-time 5 https://ifconfig.me; echo
+curl -s -w "ping=%{time_connect}s dns=%{time_namelookup}s total=%{time_total}s\n" -o /dev/null https://1.1.1.1
+echo
+echo "=== Open ports (listening locally) ==="
+ss -tulpn 2>/dev/null || netstat -tulpn 2>/dev/null

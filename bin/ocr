@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ocr — OCR an image to stdout (defaults to latest snap)
+# Usage: ocr [path-to-image]
+set -euo pipefail
+img="${1:-$HOME/photos/latest.jpg}"
+[ -f "$img" ] || { echo "ERR: image not found: $img" >&2; exit 2; }
+tesseract "$img" - 2>/dev/null

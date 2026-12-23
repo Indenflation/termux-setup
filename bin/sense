@@ -1,0 +1,14 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# sense — read phone sensors as JSON
+# Usage: sense list | sense <sensor> [-d duration-ms] [-n samples]
+set -euo pipefail
+if ! command -v termux-sensor >/dev/null; then
+  echo "ERR: termux-sensor missing — install the Termux:API APK" >&2
+  exit 2
+fi
+case "${1:-list}" in
+  list)      termux-sensor -l ;;
+  all)       shift; termux-sensor -a -n "${1:-1}" -d 500 ;;
+  loc|gps)   termux-location ;;
+  *)         termux-sensor -s "$1" -n "${2:-1}" -d 500 ;;
+esac

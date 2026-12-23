@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# sdr-spectrum — scan a frequency range with the RTL-SDR dongle, save CSV
+# Usage: sdr-spectrum <low-hz> <high-hz> [bin-size] [duration]
+#        e.g. sdr-spectrum 88M 108M 10k 30
+set -euo pipefail
+low="${1:?usage: sdr-spectrum <low> <high> [bin] [dur]}"
+high="${2:?missing high}"
+bin="${3:-10k}"
+dur="${4:-30}"
+mkdir -p "$HOME/sdr"
+out="$HOME/sdr/spec_${low}_${high}_$(date +%Y%m%d-%H%M%S).csv"
+rtl_power -f "${low}:${high}:${bin}" -g 30 -i 1 -e "${dur}s" "$out"
+echo "Saved: $out  (plot with gnuplot or inspect with csvlook)"

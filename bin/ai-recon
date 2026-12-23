@@ -1,0 +1,16 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ai-recon — one-shot recon bundle an AI can read in one glance
+# Usage: ai-recon <host-or-domain>
+# Produces JSON to stdout. Combine with `| jq` or feed to Claude.
+set -euo pipefail
+tgt="${1:?usage: ai-recon <host-or-domain>}"
+jq -n \
+  --arg target "$tgt" \
+  --arg dig_a "$(dig +short +time=2 +tries=1 A "$tgt")" \
+  --arg dig_aaaa "$(dig +short +time=2 +tries=1 AAAA "$tgt")" \
+  --arg dig_mx "$(dig +short +time=2 +tries=1 MX "$tgt")" \
+  --arg dig_txt "$(dig +short +time=2 +tries=1 TXT "$tgt")" \
+  --arg whois "$(whois "$tgt" 2>/dev/null | grep -iE '^(domain name|registrar|creation date|updated date|registrant|name server):' | head -20)" \
+  --arg ports "$(nmap -sT -T4 --top-ports 20 -oG - "$tgt" 2>/dev/null | awk '/Ports:/ {print $0}')" \
+  --arg https "$(curl -skI --max-time 5 "https://$tgt" | head -8)" \
+  '{target:$target, dns:{A:$dig_a, AAAA:$dig_aaaa, MX:$dig_mx, TXT:$dig_txt}, whois:$whois, ports:$ports, https_headers:$https}'

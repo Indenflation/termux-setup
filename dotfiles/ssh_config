@@ -1,0 +1,16 @@
+# termux-toolkit: ~/.ssh/config
+# Usage: ssh phone   (replaces old login.sh)
+
+Host phone
+	HostName 100.107.246.55
+	User hendrik
+	ForwardAgent yes
+	ServerAliveInterval 30
+	ServerAliveCountMax 4
+
+Host *
+	HashKnownHosts yes
+	StrictHostKeyChecking ask
+	ControlMaster auto
+	ControlPath ~/.ssh/cm-%r@%h:%p
+	ControlPersist 10m

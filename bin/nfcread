@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# nfcread — read whatever NFC tag is tapped to the phone (uses phone's NFC)
+# Usage: nfcread                 — read one tag then exit
+#        nfcread --short-only    — read only the UID (short tag info)
+set -euo pipefail
+if ! command -v termux-nfc >/dev/null; then
+  echo "ERR: termux-nfc missing — install the Termux:API APK" >&2
+  exit 2
+fi
+mode="full"
+[ "${1:-}" = "--short-only" ] && mode="short"
+echo "Tap an NFC tag to the back of the phone..." >&2
+termux-nfc -r "$mode"

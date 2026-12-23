@@ -1,0 +1,7 @@
+src/
+go/pkg/
+go/bin/
+go/src/
+*.pyc
+__pycache__/
+.cache/
