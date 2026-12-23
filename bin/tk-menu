@@ -1,0 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# tk-menu — hierarchical TUI: category → script → run → suggest complements
+# Usage: tk-menu
+exec python "$HOME/termux-toolkit/scripts/tk_menu.py" "$@"

@@ -1,0 +1,17 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# exit-ip — what does the world see as my IP + geo + ISP?
+# Usage: exit-ip         — direct
+#        exit-ip tor     — through tor SOCKS5
+set -euo pipefail
+case "${1:-direct}" in
+  tor)
+    curl -s --max-time 10 --socks5-hostname 127.0.0.1:9050 https://ipapi.co/json/ \
+      | jq -r '"IP:   \(.ip)\nGEO:  \(.city), \(.region), \(.country_name)\nISP:  \(.org)\nASN:  AS\(.asn)"' \
+      2>/dev/null || echo "tor not reachable (run: anon on)"
+    ;;
+  *)
+    curl -s --max-time 6 https://ipapi.co/json/ \
+      | jq -r '"IP:   \(.ip)\nGEO:  \(.city), \(.region), \(.country_name)\nISP:  \(.org)\nASN:  AS\(.asn)"' \
+      2>/dev/null || echo "lookup failed"
+    ;;
+esac

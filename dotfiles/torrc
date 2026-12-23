@@ -1,0 +1,14 @@
+# termux-toolkit: Tor config
+# SOCKS5 on 9050 (default), Control on 9051 for circuit rotation
+SOCKSPort 127.0.0.1:9050 IsolateDestAddr IsolateSOCKSAuth
+ControlPort 127.0.0.1:9051
+CookieAuthentication 1
+CookieAuthFileGroupReadable 1
+DataDirectory ~/.tor
+AvoidDiskWrites 1
+ClientOnly 1
+# Strict exit — avoid US/UK/5-eyes exit nodes (soft preference; Tor may still use)
+ExcludeExitNodes {us},{uk},{au},{nz},{ca}
+# Faster bootstrap, higher parallelism for mobile
+NumEntryGuards 3
+CircuitBuildTimeout 20

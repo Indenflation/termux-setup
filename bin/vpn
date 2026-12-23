@@ -1,0 +1,84 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# vpn — connect/disconnect a WireGuard or OpenVPN profile
+# Usage: vpn list                     — list configs in ~/vpn/
+#        vpn up <name>                — connect (auto-detect wg or ovpn)
+#        vpn down                     — disconnect any active tunnel
+#        vpn status                   — show state + exit IP
+#
+# IMPORTANT (Android non-root limit):
+#   WireGuard kernel module is NOT available on stock Android. wg-quick will
+#   fail. Use the official WireGuard Android app for a kernel-backed tunnel, OR
+#   build wireguard-go (userspace) — see docs/vpn.md.
+#   OpenVPN also fails without root (needs /dev/net/tun). Use the OpenVPN
+#   Connect Android app for full-phone routing.
+#
+#   What this script DOES work for:
+#     * SOCKS/HTTP proxies from VPN providers (Mullvad, ProtonVPN)
+#     * Tunnel endpoints that provide a userspace proxy
+#     * Running inside a rooted Termux or chroot with tun support
+set -euo pipefail
+CONF_DIR="$HOME/vpn"
+STATE="$HOME/.vpn.state"
+mkdir -p "$CONF_DIR"
+
+ext_ip() { curl -s --max-time 6 https://ipapi.co/json/ | jq -r '"\(.ip) \(.city),\(.country_name) \(.org)"' 2>/dev/null || echo "?"; }
+
+case "${1:-status}" in
+  list)
+    ls -1 "$CONF_DIR" 2>/dev/null | grep -E '\.(conf|ovpn)$' || echo "no configs in $CONF_DIR"
+    ;;
+  up)
+    name="${2:?usage: vpn up <name>}"
+    if [ -f "$CONF_DIR/$name.conf" ]; then
+      echo "starting WireGuard: $name"
+      wg-quick up "$CONF_DIR/$name.conf" 2>&1 || {
+        cat <<'EOF'
+
+wg-quick failed. Likely cause on stock Android: no kernel module / no root.
+Options:
+  1. Use the WireGuard Android app (kernel-backed) — import same .conf there
+  2. Install wireguard-go userspace (needs tun, also typically requires root)
+EOF
+        exit 1
+      }
+      echo "$name:wg" > "$STATE"
+    elif [ -f "$CONF_DIR/$name.ovpn" ]; then
+      echo "starting OpenVPN: $name"
+      openvpn --config "$CONF_DIR/$name.ovpn" --daemon ovpn-$name --writepid "$HOME/.vpn.ovpn.pid" 2>&1 || {
+        echo "openvpn failed — same Android caveats as above"; exit 1
+      }
+      echo "$name:ovpn" > "$STATE"
+    else
+      echo "no such config: $CONF_DIR/$name.{conf,ovpn}"; exit 2
+    fi
+    ;;
+  down)
+    if [ ! -f "$STATE" ]; then echo "no active tunnel"; exit 0; fi
+    read -r active < "$STATE"
+    name="${active%:*}"; kind="${active#*:}"
+    case "$kind" in
+      wg)   wg-quick down "$CONF_DIR/$name.conf" ;;
+      ovpn) [ -f "$HOME/.vpn.ovpn.pid" ] && kill "$(cat "$HOME/.vpn.ovpn.pid")" && rm "$HOME/.vpn.ovpn.pid" ;;
+    esac
+    rm -f "$STATE"
+    echo "tunnel down"
+    ;;
+  status)
+    if [ -f "$STATE" ]; then echo "active: $(cat "$STATE")"; else echo "no tunnel (direct connection)"; fi
+    echo "exit IP: $(ext_ip)"
+    ;;
+  *)
+    cat <<'EOF'
+usage: vpn {list|up <name>|down|status}
+
+Put configs in ~/vpn/
+  ~/vpn/myprovider.conf    (WireGuard)
+  ~/vpn/myprovider.ovpn    (OpenVPN)
+
+Free providers that give WireGuard configs:
+  * ProtonVPN  — free tier, log in on web, download WG config
+  * Windscribe — 10GB/mo free, dash → Config Generators → WG
+  * Mullvad    — 5 EUR/mo (not free but anonymous — accepts cash/XMR)
+EOF
+    ;;
+esac

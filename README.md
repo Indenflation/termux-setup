@@ -75,13 +75,26 @@ termux-toolkit/
 | `sdr-spectrum <low> <high> [bin] [dur]` | Power scan a frequency range → CSV               |
 | `adsb view\|net`                     | Aircraft tracking via RTL-SDR on 1090MHz            |
 
-### Local AI (tk-ai)
+### AI driving (tk-ai) + hierarchical menu (tk-menu)
 | Command                 | What it does                                                 |
 |-------------------------|--------------------------------------------------------------|
-| `tk-ai`                 | TUI: natural-language → local LLM picks a toolkit script → confirm → run |
-| `tk-ai serve`           | Just launch the background llama-server                      |
+| `tk-menu`               | Browse by category → script → run → auto-suggest complements (no AI, instant) |
+| `tk-ai`                 | Natural language → **local Qwen 1.5B** picks a script → confirm → run |
+| `tk-ai cloud`           | Same TUI but **Claude** does the routing (needs `ANTHROPIC_API_KEY` or working `claude` CLI) |
+| `tk-ai serve`           | Launch the background llama-server (local mode only)         |
 | `tk-ai stop`            | Stop the background llama-server                             |
 | `tk-start`              | tmux layout: Claude Code on left, free toolkit shell on right |
+
+### Anonymity (Termux-scoped — see `docs/anon.md` for full-phone options)
+| Command                 | What it does                                                 |
+|-------------------------|--------------------------------------------------------------|
+| `anon on\|off\|status\|newip` | Route Termux via Tor; rotate exit node                 |
+| `eval "$(anon env)"`    | Export http/https/all_proxy for this shell                   |
+| `vpn list\|up\|down\|status`  | WireGuard/OpenVPN profiles from `~/vpn/`               |
+| `exit-ip [tor]`         | IP + geo + ISP as seen by the world                          |
+| `dns-leak [tor]`        | Which DNS resolvers your traffic actually hits               |
+| `useragent`             | Random realistic browser UA                                  |
+| `scrub [go]`            | Dry-run / wipe local traces (bash history, pip cache, …)     |
 
 **Engine:** llama.cpp (CPU, NEON) built in `src/llama.cpp/`.
 **Model:** Qwen 2.5 1.5B Instruct Q4_K_M at `models/qwen2.5-1.5b-instruct-q4_k_m.gguf` (~1GB, gitignored — re-download on new phone).

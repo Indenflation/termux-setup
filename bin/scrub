@@ -1,0 +1,37 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# scrub — clear local shell traces (history, caches) for this user
+# Usage: scrub           — show what would be cleaned
+#        scrub go        — actually clean
+set -euo pipefail
+targets=(
+  "$HOME/.bash_history"
+  "$HOME/.python_history"
+  "$HOME/.lesshst"
+  "$HOME/.wget-hsts"
+  "$HOME/.sqlite_history"
+  "$HOME/.node_repl_history"
+  "$HOME/.cache/pip"
+  "$HOME/.cache/go-build"
+  "$HOME/.npm/_cacache"
+  "$HOME/.local/share/fzf"
+  "$HOME/.tk-ai.log"
+  "/tmp/.whos-here.*"
+)
+if [ "${1:-}" != "go" ]; then
+  echo "DRY RUN — would remove/truncate:"
+  for t in "${targets[@]}"; do
+    if ls $t >/dev/null 2>&1; then
+      size=$(du -sh $t 2>/dev/null | awk '{print $1}')
+      echo "  $t  ($size)"
+    fi
+  done
+  echo
+  echo "Run 'scrub go' to actually clean."
+  exit 0
+fi
+for t in "${targets[@]}"; do
+  rm -rf $t 2>/dev/null || true
+done
+: > "$HOME/.bash_history"
+history -c 2>/dev/null || true
+echo "scrubbed."

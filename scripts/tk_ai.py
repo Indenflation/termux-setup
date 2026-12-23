@@ -136,19 +136,56 @@ def build_system_prompt():
     return SYSTEM_PROMPT_TEMPLATE.format(scripts="\n".join(lines))
 
 
-def chat(history, user_msg):
+def _chat_local(history):
+    payload = {"messages": history, "temperature": 0.2, "top_p": 0.9, "max_tokens": 400, "stream": False}
+    r = requests.post(f"{BASE}/v1/chat/completions", json=payload, timeout=120)
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"].strip()
+
+
+def _chat_cloud_api(history):
+    """Direct Anthropic API — needs ANTHROPIC_API_KEY."""
+    import anthropic
+    client = anthropic.Anthropic()
+    # The anthropic API splits system from messages
+    system = ""
+    msgs = []
+    for m in history:
+        if m["role"] == "system":
+            system = m["content"]
+        else:
+            msgs.append(m)
+    resp = client.messages.create(
+        model=os.environ.get("TK_AI_CLAUDE_MODEL", "claude-sonnet-4-6"),
+        system=system, messages=msgs, max_tokens=400, temperature=0.2)
+    return resp.content[0].text.strip()
+
+
+def _chat_cloud_cli(history):
+    """Shell to `claude -p` using the user's existing Claude Code auth."""
+    # Compose: everything after the last user message is new; feed full history as JSON
+    system = next((m["content"] for m in history if m["role"] == "system"), "")
+    user_last = next((m["content"] for m in reversed(history) if m["role"] == "user"), "")
+    prompt = f"<system_rules>\n{system}\n</system_rules>\n\n<user_request>\n{user_last}\n</user_request>"
+    cp = subprocess.run(
+        ["claude", "-p", "--output-format", "text", prompt],
+        capture_output=True, text=True, timeout=120,
+    )
+    if cp.returncode != 0:
+        raise RuntimeError(cp.stderr.strip() or "claude cli failed")
+    return cp.stdout.strip()
+
+
+def chat(history, user_msg, mode="local"):
     history.append({"role": "user", "content": user_msg})
-    payload = {
-        "messages": history,
-        "temperature": 0.2,
-        "top_p": 0.9,
-        "max_tokens": 400,
-        "stream": False,
-    }
     try:
-        r = requests.post(f"{BASE}/v1/chat/completions", json=payload, timeout=120)
-        r.raise_for_status()
-        content = r.json()["choices"][0]["message"]["content"].strip()
+        if mode == "cloud":
+            if os.environ.get("ANTHROPIC_API_KEY"):
+                content = _chat_cloud_api(history)
+            else:
+                content = _chat_cloud_cli(history)
+        else:
+            content = _chat_local(history)
     except Exception as e:
         return {"error": str(e)}, None
     history.append({"role": "assistant", "content": content})
@@ -193,11 +230,14 @@ def confirm_and_run(cmd: list) -> int:
     return rc
 
 
-def banner():
+def banner(mode: str):
+    label = "[bold cyan]tk-ai[/]"
+    if mode == "cloud":
+        label = "[bold magenta]tk-ai (cloud / Claude)[/]"
     console.print(Panel.fit(
-        "[bold cyan]tk-ai[/] — local model routes you to toolkit scripts\n"
+        f"{label} — AI routes you to toolkit scripts\n"
         "[dim]type 'help' for commands, 'quit' to exit[/]",
-        border_style="cyan"))
+        border_style="cyan" if mode == "local" else "magenta"))
 
 
 def print_help():
@@ -219,16 +259,34 @@ def print_help():
 
 
 def main():
-    if len(sys.argv) > 1 and sys.argv[1] in ("stop", "kill"):
-        stop_server()
-        return
-    if len(sys.argv) > 1 and sys.argv[1] == "serve":
-        start_server()
-        console.print(f"server up at {BASE} (pid {PIDFILE.read_text().strip()})")
-        return
+    argv = sys.argv[1:]
+    mode = "local"
+    while argv:
+        a = argv[0]
+        if a in ("stop", "kill"):
+            stop_server(); return
+        if a == "serve":
+            start_server()
+            console.print(f"server up at {BASE} (pid {PIDFILE.read_text().strip()})")
+            return
+        if a in ("--cloud", "cloud", "-c"):
+            mode = "cloud"; argv.pop(0); continue
+        if a in ("--local", "local", "-l"):
+            mode = "local"; argv.pop(0); continue
+        if a in ("-h", "--help"):
+            print("usage: tk-ai [local|cloud] [serve|stop]"); return
+        break
 
-    banner()
-    start_server()
+    banner(mode)
+    if mode == "local":
+        start_server()
+    else:
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            # try the CLI path by checking availability
+            cp = subprocess.run(["which", "claude"], capture_output=True)
+            if cp.returncode != 0:
+                console.print("[red]cloud mode needs ANTHROPIC_API_KEY or the claude CLI on PATH[/]")
+                sys.exit(2)
     sys_prompt = build_system_prompt()
     history = [{"role": "system", "content": sys_prompt}]
 
@@ -265,7 +323,7 @@ def main():
             continue
 
         with console.status("[dim]thinking...[/]", spinner="dots"):
-            parsed, raw = chat(history, user)
+            parsed, raw = chat(history, user, mode=mode)
 
         if "error" in parsed:
             console.print(f"[red]model error: {parsed['error']}[/]")

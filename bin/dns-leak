@@ -1,0 +1,25 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# dns-leak — detect which DNS resolvers your traffic is actually hitting
+# Usage: dns-leak              — direct
+#        dns-leak tor          — through tor
+set -euo pipefail
+mode="${1:-direct}"
+echo "=== Configured resolvers (/etc/resolv.conf) ==="
+cat /etc/resolv.conf 2>/dev/null | grep nameserver || getprop net.dns1 net.dns2 2>&1 | head -5
+echo
+echo "=== dnsleaktest.com (observed resolvers) ==="
+# Pick 20 random subdomains to trigger multiple resolver lookups
+for i in {1..10}; do
+  sub=$(tr -dc 'a-z0-9' </dev/urandom | head -c 12)
+  if [ "$mode" = "tor" ]; then
+    curl -s --max-time 6 --socks5-hostname 127.0.0.1:9050 "https://${sub}.dnsleaktest.com" >/dev/null &
+  else
+    curl -s --max-time 6 "https://${sub}.dnsleaktest.com" >/dev/null &
+  fi
+done
+wait
+if [ "$mode" = "tor" ]; then
+  curl -s --max-time 15 --socks5-hostname 127.0.0.1:9050 'https://www.dnsleaktest.com/results.php' | grep -oE 'IP: [^<]+|Hostname: [^<]+' | head -20
+else
+  curl -s --max-time 10 'https://www.dnsleaktest.com/results.php' | grep -oE 'IP: [^<]+|Hostname: [^<]+' | head -20
+fi

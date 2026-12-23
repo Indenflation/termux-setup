@@ -1,0 +1,93 @@
+{
+  "categories": {
+    "recon": {
+      "title": "Recon — map a target",
+      "blurb": "Find what's out there: hosts, open ports, services, TLS, HTTP headers.",
+      "scripts": ["whos-here", "pingsweep", "nmapscan", "rangescan", "survey", "ai-recon"]
+    },
+    "web": {
+      "title": "Web / HTTP recon",
+      "blurb": "Fingerprint, headers, certs, directory brute force.",
+      "scripts": ["webhead", "cert", "open-port"]
+    },
+    "wireless": {
+      "title": "Wireless — wifi & nearby RF",
+      "blurb": "Scan APs, pick a clean channel, watch for new devices.",
+      "scripts": ["aps", "channels", "wifiinfo", "watch-wifi", "whos-here"]
+    },
+    "creds": {
+      "title": "Credentials & hashes",
+      "blurb": "Capture, crack, verify. Pair with recon to know what to target.",
+      "scripts": ["crackit"]
+    },
+    "nfc": {
+      "title": "NFC / RFID / card cloning",
+      "blurb": "Read tags via phone NFC or USB reader; crack Mifare Classic.",
+      "scripts": ["nfcread", "nfcusb"]
+    },
+    "physical": {
+      "title": "Physical — keys, camera, OCR",
+      "blurb": "Phone-camera workflows: metal keys, QR, text.",
+      "scripts": ["snap", "key-analyze", "qr", "ocr"]
+    },
+    "sensors": {
+      "title": "Phone sensors & I/O",
+      "blurb": "Sensors, speech, battery, GPS.",
+      "scripts": ["sense", "battery", "say", "phonestat"]
+    },
+    "sdr": {
+      "title": "Software defined radio",
+      "blurb": "RTL-SDR USB dongle: scan spectrum, decode ADS-B.",
+      "scripts": ["sdr-test", "sdr-spectrum", "adsb"]
+    },
+    "anon": {
+      "title": "Anonymity & VPN",
+      "blurb": "Route through Tor / VPN, rotate exit, check for leaks.",
+      "scripts": ["anon", "vpn", "exit-ip", "dns-leak", "useragent", "scrub"]
+    },
+    "net": {
+      "title": "Network debug",
+      "blurb": "DNS, routing, latency, interfaces, bandwidth.",
+      "scripts": ["netdebug", "speed", "sniff-dns", "wifiinfo", "usbinfo"]
+    }
+  },
+  "scripts": {
+    "whos-here":    { "desc": "count + list every device on local subnet",         "args": "",                 "complements": ["survey", "watch-wifi", "nmapscan"] },
+    "pingsweep":    { "desc": "alive hosts on a subnet (no port scan)",            "args": "[cidr]",           "complements": ["survey", "nmapscan"] },
+    "nmapscan":     { "desc": "nmap wrapper: quick/full/vuln/udp/discover",        "args": "<host> [profile]", "complements": ["webhead", "cert", "survey"] },
+    "rangescan":    { "desc": "discover live hosts + top-port sweep",              "args": "<cidr>",           "complements": ["survey", "webhead"] },
+    "survey":       { "desc": "deep dive on ONE host: ports, services, mDNS",      "args": "<host>",           "complements": ["webhead", "cert", "crackit"] },
+    "ai-recon":     { "desc": "one-shot JSON recon bundle (DNS+WHOIS+ports+HTTPS)","args": "<domain>",         "complements": ["webhead", "cert"] },
+    "webhead":      { "desc": "HTTP headers + quick tech fingerprint",             "args": "<url>",            "complements": ["cert", "nmapscan"] },
+    "cert":         { "desc": "TLS cert subject/issuer/SAN/dates/fingerprint",     "args": "<domain> [port]",  "complements": ["webhead"] },
+    "open-port":    { "desc": "is this port open? one-liner",                      "args": "<host> <port>",    "complements": ["nmapscan", "survey"] },
+    "aps":          { "desc": "nearby wifi APs sorted by signal",                  "args": "",                 "complements": ["channels", "wifiinfo"] },
+    "channels":     { "desc": "wifi channel congestion map",                       "args": "",                 "complements": ["aps"] },
+    "wifiinfo":     { "desc": "current wifi + nearby SSIDs + interfaces",          "args": "",                 "complements": ["aps", "whos-here"] },
+    "watch-wifi":   { "desc": "snapshot LAN; diff new MACs across runs",           "args": "[once|loop sec|reset]", "complements": ["whos-here", "survey"] },
+    "crackit":      { "desc": "john + rockyou.txt against a hash",                 "args": "<hash> [--format=...]", "complements": ["survey"] },
+    "nfcread":      { "desc": "read NFC tag via phone NFC",                        "args": "",                 "complements": ["nfcusb"] },
+    "nfcusb":       { "desc": "libnfc tools for USB readers (PN532, ACR122U)",     "args": "{list|poll|mfoc|mfcuk}", "complements": ["nfcread"] },
+    "snap":         { "desc": "take a photo → ~/photos/latest.jpg",                "args": "[front|back]",     "complements": ["ocr", "key-analyze", "qr"] },
+    "key-analyze":  { "desc": "estimate pin-tumbler key bitting from a photo",     "args": "[image]",          "complements": ["snap"] },
+    "qr":           { "desc": "scan or generate a QR / barcode",                   "args": "[make <text>]",    "complements": ["snap"] },
+    "ocr":          { "desc": "Tesseract OCR an image",                            "args": "[image]",          "complements": ["snap"] },
+    "sense":        { "desc": "read phone sensors as JSON",                        "args": "[list|<sensor>|all|gps]", "complements": ["phonestat"] },
+    "battery":      { "desc": "battery %/status/temp one-liner",                   "args": "",                 "complements": ["phonestat"] },
+    "say":          { "desc": "text-to-speech out the phone speaker",              "args": "<text>",           "complements": [] },
+    "phonestat":    { "desc": "battery+wifi+cell+storage+memory+load summary",     "args": "",                 "complements": ["battery", "sense"] },
+    "sdr-test":     { "desc": "verify RTL-SDR dongle",                             "args": "",                 "complements": ["sdr-spectrum", "adsb"] },
+    "sdr-spectrum": { "desc": "power-scan a frequency range → CSV",                "args": "<low> <high> [bin] [dur]", "complements": ["adsb"] },
+    "adsb":         { "desc": "aircraft tracking via RTL-SDR on 1090MHz",          "args": "[view|net]",       "complements": ["sdr-spectrum"] },
+    "anon":         { "desc": "route Termux traffic through Tor",                  "args": "{on|off|status|newip|torify <cmd>}", "complements": ["exit-ip", "dns-leak", "useragent"] },
+    "vpn":          { "desc": "connect WireGuard/OpenVPN profile from ~/vpn/",     "args": "{list|up <n>|down|status}", "complements": ["exit-ip", "dns-leak"] },
+    "exit-ip":      { "desc": "what does the world see as my IP + geo + ISP",     "args": "[tor]",            "complements": ["dns-leak"] },
+    "dns-leak":     { "desc": "detect which DNS resolvers your traffic hits",      "args": "[tor]",            "complements": ["exit-ip"] },
+    "useragent":    { "desc": "random realistic UA; `eval \"$(useragent eval)\"`", "args": "[random|eval]",    "complements": ["anon"] },
+    "scrub":        { "desc": "clear bash history, caches, logs (dry-run default)","args": "[go]",             "complements": ["anon"] },
+    "netdebug":     { "desc": "one-shot DNS/route/gateway/latency sanity dump",   "args": "",                 "complements": ["speed", "sniff-dns"] },
+    "speed":        { "desc": "Cloudflare-backed down/up bandwidth + latency",     "args": "",                 "complements": ["netdebug"] },
+    "sniff-dns":    { "desc": "watch DNS queries this phone makes",                "args": "[seconds]",        "complements": ["netdebug"] },
+    "usbinfo":      { "desc": "lsusb + /sys USB + dmesg tail",                     "args": "",                 "complements": ["sdr-test"] }
+  }
+}

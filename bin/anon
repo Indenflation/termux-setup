@@ -1,0 +1,97 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# anon — route this shell's traffic through Tor (termux-scoped)
+# Usage: anon on       — start tor + privoxy, export proxy env vars
+#        anon off      — stop tor + privoxy
+#        anon status   — show exit IP + proxy state
+#        anon newip    — request a new Tor circuit (new exit IP)
+#
+# NOTE: this only anonymizes commands launched from this shell (curl/wget/pip/...)
+# For full-phone VPN use Orbot or the Mullvad/ProtonVPN Android apps.
+set -euo pipefail
+TK="$HOME/termux-toolkit"
+TOR_CONF="$TK/dotfiles/torrc"
+PRIVOXY_CONF="$TK/dotfiles/privoxy.conf"
+TOR_PID="$HOME/.tor/tor.pid"
+PRIVOXY_PID="$HOME/.tor/privoxy.pid"
+mkdir -p "$HOME/.tor"
+
+start_tor() {
+  if pgrep -x tor >/dev/null; then echo "tor: already running"; return; fi
+  echo "starting tor ..."
+  tor -f "$TOR_CONF" --RunAsDaemon 1 --PidFile "$TOR_PID" 2>/dev/null
+  for i in {1..30}; do
+    nc -z 127.0.0.1 9050 2>/dev/null && { echo "tor: ready"; return; }
+    sleep 1
+  done
+  echo "tor: timed out" >&2; return 1
+}
+start_privoxy() {
+  if pgrep -x privoxy >/dev/null; then echo "privoxy: already running"; return; fi
+  privoxy --pidfile "$PRIVOXY_PID" "$PRIVOXY_CONF"
+  echo "privoxy: ready"
+}
+stop_tor() { pkill -x tor 2>/dev/null && echo "tor: stopped" || true; }
+stop_privoxy() { pkill -x privoxy 2>/dev/null && echo "privoxy: stopped" || true; }
+
+case "${1:-status}" in
+  on)
+    start_tor
+    start_privoxy
+    cat <<'EOF'
+
+Proxy env is NOT auto-exported into your parent shell. Run:
+
+    eval "$(anon env)"
+
+Then test with:  anon status
+EOF
+    ;;
+  env)
+    echo 'export http_proxy=http://127.0.0.1:8118'
+    echo 'export https_proxy=http://127.0.0.1:8118'
+    echo 'export all_proxy=socks5://127.0.0.1:9050'
+    echo 'export TORIFIED=1'
+    ;;
+  off)
+    stop_privoxy; stop_tor
+    echo 'unset http_proxy https_proxy all_proxy TORIFIED'
+    ;;
+  status)
+    pgrep -x tor     >/dev/null && echo "tor:     up (SOCKS5 :9050)" || echo "tor:     down"
+    pgrep -x privoxy >/dev/null && echo "privoxy: up (HTTP :8118)"   || echo "privoxy: down"
+    echo
+    echo "=== direct exit IP ==="
+    curl -s --max-time 5 https://ipapi.co/json/ | jq -r '"\(.ip)  \(.city), \(.country_name)  (\(.org))"' 2>/dev/null || echo "?"
+    if pgrep -x tor >/dev/null; then
+      echo "=== TOR exit IP (via SOCKS5) ==="
+      curl -s --max-time 10 --socks5-hostname 127.0.0.1:9050 https://ipapi.co/json/ \
+        | jq -r '"\(.ip)  \(.city), \(.country_name)  (\(.org))"' 2>/dev/null || echo "?"
+    fi
+    ;;
+  newip)
+    if ! pgrep -x tor >/dev/null; then echo "tor not running — run: anon on"; exit 1; fi
+    # Send NEWNYM over the control port
+    (echo authenticate '""'; echo signal NEWNYM; sleep 1) | nc 127.0.0.1 9051 2>&1 | head -3
+    echo "=== new TOR exit IP ==="
+    sleep 2
+    curl -s --max-time 10 --socks5-hostname 127.0.0.1:9050 https://ipapi.co/json/ \
+      | jq -r '"\(.ip)  \(.city), \(.country_name)"' 2>/dev/null || echo "?"
+    ;;
+  torify)
+    shift
+    exec torsocks "$@"
+    ;;
+  *)
+    cat <<'EOF'
+usage: anon {on|off|status|newip|env|torify <cmd>}
+
+Example:
+  anon on               # start tor + privoxy
+  eval "$(anon env)"    # export proxy vars for this shell
+  curl ifconfig.me      # now goes through Tor
+  anon newip            # rotate exit node
+  anon torify nmap ...  # one-shot torsocks wrapper
+  anon off              # stop everything
+EOF
+    ;;
+esac
