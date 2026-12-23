@@ -1,0 +1,41 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# tk-start — open a tmux layout: Claude on the left, free toolkit shell on the right
+# Usage: tk-start            — attach or create session "work"
+#        tk-start kill       — kill the work session
+set -euo pipefail
+
+SESSION="work"
+
+if [ "${1:-}" = "kill" ]; then
+  tmux kill-session -t "$SESSION" 2>/dev/null && echo "killed $SESSION" || echo "no session to kill"
+  exit 0
+fi
+
+# If we're already in Claude Code (or any non-TTY), bail with help.
+if [ ! -t 0 ] || [ ! -t 1 ]; then
+  cat <<'EOF' >&2
+tk-start needs a real terminal — can't run from inside Claude Code.
+
+Do this:
+  1. Exit Claude Code (type /exit or press Ctrl-C a few times)
+  2. In the plain Termux shell, run:  tk-start
+EOF
+  exit 1
+fi
+
+if tmux has-session -t "$SESSION" 2>/dev/null; then
+  exec tmux attach -t "$SESSION"
+fi
+
+# Create detached, then build layout, then attach.
+tmux new-session -d -s "$SESSION" -n main
+# Left pane (pane 0) runs claude
+tmux send-keys -t "$SESSION":0.0 'clear; claude' Enter
+# Split right pane: free bash shell preloaded with toolkit welcome
+tmux split-window -h -t "$SESSION":0 -c "$HOME/termux-toolkit" 'bash -l'
+# ~45/55 split (Claude needs a bit more width for the UI)
+tmux select-layout -t "$SESSION":0 'main-vertical'
+tmux resize-pane -t "$SESSION":0.0 -x 55%
+# Focus the right pane so the user is ready to run toolkit commands
+tmux select-pane -t "$SESSION":0.1
+exec tmux attach -t "$SESSION"
