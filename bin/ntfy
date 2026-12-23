@@ -22,31 +22,36 @@ set -euo pipefail
 CONF="$HOME/.config/ntfy.conf"
 mkdir -p "$(dirname "$CONF")"
 
-load_conf() { [ -f "$CONF" ] && . "$CONF"; : "${SERVER:=https://ntfy.sh}"; }
+load_conf() { [ -f "$CONF" ] && . "$CONF"; : "${SERVER:=https://ntfy.sh}"; : "${SOURCE:=}"; }
 
 send() {
   load_conf
   [ -z "${TOPIC:-}" ] && { echo "no topic — run: ntfy init <topic>" >&2; exit 2; }
   local title="$1" body="$2" priority="${3:-default}" tags="${4:-}" click="${5:-}" server_override="${6:-}"
+  [ -n "$SOURCE" ] && title="[$SOURCE] $title"
   local url="${server_override:-$SERVER}/$TOPIC"
   local args=(-s -X POST -H "Title: $title" -H "Priority: $priority")
   [ -n "$tags" ]  && args+=(-H "Tags: $tags")
   [ -n "$click" ] && args+=(-H "Click: $click")
-  curl --max-time 15 "${args[@]}" -d "$body" "$url" >/dev/null && echo "sent to $url"
+  curl --max-time 15 "${args[@]}" -d "$body" "$url" >/dev/null && echo "sent to $url  (source=$SOURCE)"
 }
 
 case "${1:-}" in
   init)
-    topic="${2:?usage: ntfy init <topic> [server]}"
+    topic="${2:?usage: ntfy init <topic> [server] [source-label]}"
     server="${3:-https://ntfy.sh}"
+    src="${4:-${HOSTNAME:-$(hostname 2>/dev/null)}}"
+    [ -z "$src" ] && src="termux"
     umask 077
     cat > "$CONF" <<EOF
 # ntfy.sh config — do not share
 TOPIC="$topic"
 SERVER="$server"
+SOURCE="$src"
 EOF
     chmod 600 "$CONF"
     echo "wrote $CONF"
+    echo "source label: $src  (shown in every title: \"[$src] ...\")"
     echo "subscribe:"
     echo "  phone app:  $server/$topic"
     echo "  browser:    $server/$topic (keep tab open) or $server/$topic/trigger"
