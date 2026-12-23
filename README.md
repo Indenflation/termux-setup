@@ -85,6 +85,22 @@ termux-toolkit/
 | `tk-ai stop`            | Stop the background llama-server                             |
 | `tk-start`              | tmux layout: Claude Code on left, free toolkit shell on right |
 
+### USB & payloads
+| Command                                      | What it does                                           |
+|----------------------------------------------|--------------------------------------------------------|
+| `usb-watch`                                  | Poll lsusb, alert on plug/unplug (loop/once/reset)    |
+| `usb-serial list\|connect [baud]\|send "txt"`| List USB serial devices and open picocom              |
+| `usb-request <endpoint>`                     | Pop Android USB permission dialog for a device        |
+| `ducky new <name>`                           | Scaffold a DuckyScript payload in `payloads/duckyscript/` |
+| `ducky convert <file> digispark\|arduino-leo\|flipper\|raw` | Convert DuckyScript to target firmware/sketch |
+| `ducky send-flipper <file>`                  | Pipe a BadUSB payload to an attached Flipper (serial) |
+| `ducky examples`                             | DuckyScript cheat-sheet                               |
+
+> **Rubber-ducky reality check:** non-rooted Android **cannot** act as a USB HID
+> keyboard itself (kernel USB gadget mode is locked). This toolkit makes the
+> phone the *author + flasher + remote controller* for a cheap HID device
+> (Digispark, Arduino Leonardo, Flipper Zero).
+
 ### Threat intel
 | Command                       | What it does                                                |
 |-------------------------------|-------------------------------------------------------------|

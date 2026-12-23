@@ -1,0 +1,50 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# usb-serial — list USB serial devices (Arduino, Flipper, CP2102, FTDI, etc.) + connect
+# Usage: usb-serial list                 — show attached serial devices
+#        usb-serial connect [baud]       — open picocom on the first one
+#        usb-serial send "<text>" [baud] — send a one-off string to the first device
+set -euo pipefail
+
+list_serial() {
+  # termux-usb lists USB endpoints; filter to CDC/serial-looking
+  local devs
+  devs=$(termux-usb -l 2>/dev/null)
+  if [ -z "$devs" ]; then
+    echo "no USB devices visible (plug via OTG + grant permission in the Android dialog)"
+    return 1
+  fi
+  echo "USB endpoints (termux-usb -l):"
+  printf '%s\n' "$devs" | sed 's/^/  /'
+  echo
+  echo "lsusb descriptors:"
+  lsusb 2>/dev/null | sed 's/^/  /'
+  echo
+  echo "Serial-looking character devices:"
+  ls -la /dev/ttyACM* /dev/ttyUSB* /dev/tty.usbserial* 2>/dev/null | sed 's/^/  /' || echo "  (none — most phones require termux-usb -r first)"
+}
+
+first_serial() {
+  ls /dev/ttyACM* /dev/ttyUSB* /dev/tty.usbserial* 2>/dev/null | head -1
+}
+
+case "${1:-list}" in
+  list) list_serial ;;
+  connect)
+    port=$(first_serial)
+    [ -z "$port" ] && { echo "no /dev/ttyACM* or /dev/ttyUSB* found — run: usb-serial list"; exit 2; }
+    baud="${2:-115200}"
+    echo "connecting to $port @ $baud  (exit: Ctrl-a x)"
+    exec picocom -b "$baud" --omap crlf "$port"
+    ;;
+  send)
+    msg="${2:?usage: usb-serial send \"text\" [baud]}"
+    baud="${3:-115200}"
+    port=$(first_serial)
+    [ -z "$port" ] && { echo "no serial device found"; exit 2; }
+    stty -F "$port" "$baud" raw -echo
+    printf '%s\r\n' "$msg" > "$port"
+    echo "sent to $port"
+    ;;
+  *)
+    echo "usage: $0 {list|connect [baud]|send \"text\" [baud]}" >&2; exit 2 ;;
+esac

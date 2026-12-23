@@ -1,0 +1,98 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ducky — DuckyScript author + converter + delivery
+# Usage:
+#   ducky new <name>              — scaffold a new payload file in ~/termux-toolkit/payloads/duckyscript/
+#   ducky list                    — list local payloads
+#   ducky convert <file> <target> [out]
+#        targets: digispark | arduino-leo | flipper | raw
+#   ducky send-flipper <file>     — pipe a BadUSB payload to the first Flipper on USB serial
+#   ducky examples                — print a quick DuckyScript cheat-sheet
+#
+# Non-root Android cannot act as a USB HID itself. This wrapper instead:
+#   1) authors DuckyScript .txt files on your phone
+#   2) converts to Digispark/Arduino sketches (flash via Arduino IDE on a laptop)
+#   3) sends verbatim DuckyScript to a Flipper Zero over USB-OTG serial
+set -euo pipefail
+PAYLOADS="$HOME/termux-toolkit/payloads/duckyscript"
+mkdir -p "$PAYLOADS"
+
+case "${1:-}" in
+  new)
+    name="${2:?usage: ducky new <name>}"
+    f="$PAYLOADS/${name}.txt"
+    [ -e "$f" ] && { echo "exists: $f"; exit 1; }
+    cat > "$f" <<'EOF'
+REM Payload name - describe what this does
+REM Target OS: windows / linux / mac
+DEFAULTDELAY 50
+
+REM Example: open a terminal on Windows and print hello
+DELAY 500
+GUI r
+DELAY 300
+STRING cmd
+ENTER
+DELAY 500
+STRING echo hello from the duck
+ENTER
+EOF
+    echo "created $f — edit with: nano $f"
+    ;;
+  list)
+    ls -1 "$PAYLOADS" 2>/dev/null || echo "(none yet — ducky new <name>)"
+    ;;
+  convert)
+    file="${2:?usage: ducky convert <file> <target> [out]}"
+    target="${3:?target: digispark|arduino-leo|flipper|raw}"
+    out="${4:--}"
+    [ -f "$file" ] || file="$PAYLOADS/$file"
+    [ -f "$file" ] || { echo "not found: $file"; exit 2; }
+    python "$HOME/termux-toolkit/scripts/ducky_convert.py" "$file" --target "$target" -o "$out"
+    ;;
+  send-flipper)
+    file="${2:?usage: ducky send-flipper <file>}"
+    [ -f "$file" ] || file="$PAYLOADS/$file"
+    [ -f "$file" ] || { echo "not found: $file"; exit 2; }
+    port=$(ls /dev/ttyACM* 2>/dev/null | head -1)
+    [ -z "$port" ] && { echo "no /dev/ttyACM* — plug Flipper via OTG + usb-request /dev/bus/usb/..."; exit 2; }
+    echo "piping payload to $port ..."
+    stty -F "$port" 115200 raw -echo
+    cat <(echo "loader open Bad USB") "$file" > "$port"
+    echo "sent."
+    ;;
+  examples)
+    cat <<'EOF'
+DuckyScript 1.0 cheat-sheet
+===========================
+REM this is a comment
+DEFAULTDELAY 100
+DELAY 1000
+STRING hello world
+
+ENTER           -- press Enter
+TAB SPACE BACKSPACE
+GUI r           -- Win+R
+CTRL ALT DELETE
+ALT F4
+SHIFT TAB
+F1 .. F12
+UP DOWN LEFT RIGHT
+HOME END PAGEUP PAGEDOWN
+
+Attack classics:
+  Open run box (Win):     GUI r
+  Open terminal (mac):    GUI SPACE  then  STRING terminal  then  ENTER
+  Open terminal (linux):  CTRL ALT t
+EOF
+    ;;
+  *)
+    cat <<'EOF'
+usage:
+  ducky new <name>
+  ducky list
+  ducky convert <file> {digispark|arduino-leo|flipper|raw} [out]
+  ducky send-flipper <file>
+  ducky examples
+EOF
+    exit 2 ;;
+esac

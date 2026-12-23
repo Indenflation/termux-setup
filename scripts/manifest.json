@@ -50,6 +50,16 @@
       "blurb": "What's being actively exploited right now; what critical CVEs just dropped.",
       "scripts": ["zeroday"]
     },
+    "usb": {
+      "title": "USB — watch, serial, permission",
+      "blurb": "Monitor plug/unplug, talk to USB serial devices (Arduino/Flipper), grant Android USB permission.",
+      "scripts": ["usbinfo", "usb-watch", "usb-serial", "usb-request"]
+    },
+    "payload": {
+      "title": "Payloads — ducky / BadUSB",
+      "blurb": "Author DuckyScript, convert to Digispark/Arduino, drive a Flipper over serial.",
+      "scripts": ["ducky"]
+    },
     "net": {
       "title": "Network debug",
       "blurb": "DNS, routing, latency, interfaces, bandwidth.",
@@ -94,6 +104,10 @@
     "speed":        { "desc": "Cloudflare-backed down/up bandwidth + latency",     "args": "",                 "complements": ["netdebug"] },
     "sniff-dns":    { "desc": "watch DNS queries this phone makes",                "args": "[seconds]",        "complements": ["netdebug"] },
     "usbinfo":      { "desc": "lsusb + /sys USB + dmesg tail",                     "args": "",                 "complements": ["sdr-test"] },
-    "zeroday":      { "desc": "actively-exploited vulns (CISA KEV) + recent high-sev CVEs (NVD)", "args": "[scan|watch] [--days N] [--cvss F] [--topic kw]", "complements": ["ai-recon", "nmapscan"] }
+    "zeroday":      { "desc": "actively-exploited vulns (CISA KEV) + recent high-sev CVEs (NVD)", "args": "[scan|watch] [--days N] [--cvss F] [--topic kw]", "complements": ["ai-recon", "nmapscan"] },
+    "usb-watch":    { "desc": "poll lsusb and alert on devices plugged/unplugged", "args": "[loop|once|reset]", "complements": ["usbinfo", "usb-serial"] },
+    "usb-serial":   { "desc": "list USB serial devices + connect via picocom",      "args": "[list|connect [baud]|send \"txt\" [baud]]", "complements": ["usb-request", "ducky"] },
+    "usb-request":  { "desc": "grant Android USB permission for a device",          "args": "[list|<endpoint>|exec <ep> <cmd>]",       "complements": ["usb-serial", "sdr-test"] },
+    "ducky":        { "desc": "DuckyScript author + converter + Flipper delivery",  "args": "{new|list|convert|send-flipper|examples}", "complements": ["usb-serial"] }
   }
 }

@@ -1,0 +1,29 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# usb-request — request Android USB permission for a device and run a command with the fd
+# Usage: usb-request              — list endpoints + example invocations
+#        usb-request <endpoint>   — request permission for a specific device
+#        usb-request exec <ep> <cmd> [args...]  — exec with the usb fd
+#
+# Non-root Android needs explicit per-device permission (from the Termux:API).
+# This wrapper surfaces termux-usb -r, which pops the Android dialog.
+set -euo pipefail
+if ! command -v termux-usb >/dev/null; then
+  echo "ERR: termux-usb missing — install the Termux:API APK and the termux-api package" >&2
+  exit 2
+fi
+case "${1:-list}" in
+  list|"")
+    echo "USB endpoints currently visible:"
+    termux-usb -l 2>/dev/null | sed 's/^/  /' || echo "  (nothing — plug a device via OTG first)"
+    echo
+    echo "To grant permission to one:  usb-request /dev/bus/usb/001/00X"
+    echo "To run with the fd:          usb-request exec /dev/bus/usb/001/00X rtl_test -t"
+    ;;
+  exec)
+    ep="${2:?missing endpoint}"; shift 2
+    exec termux-usb -r -e "$*" "$ep"
+    ;;
+  *)
+    exec termux-usb -r "$1"
+    ;;
+esac

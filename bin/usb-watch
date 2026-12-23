@@ -1,0 +1,29 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# usb-watch — poll lsusb and alert on devices plugged/unplugged
+# Usage: usb-watch           — loop forever, print diffs
+#        usb-watch once      — single snapshot
+set -euo pipefail
+state="$HOME/.usb-watch.last"
+snap() { lsusb 2>/dev/null | sort; }
+diff_run() {
+  tmp=$(mktemp); snap > "$tmp"
+  if [ -f "$state" ]; then
+    added=$(comm -13 "$state" "$tmp")
+    removed=$(comm -23 "$state" "$tmp")
+    if [ -n "$added$removed" ]; then
+      echo "[$(date +%H:%M:%S)]"
+      [ -n "$added" ]   && echo "$added"   | sed 's/^/  + /'
+      [ -n "$removed" ] && echo "$removed" | sed 's/^/  - /'
+    fi
+  else
+    echo "[$(date +%H:%M:%S)] baseline ($(wc -l <"$tmp") devices):"
+    sed 's/^/  = /' < "$tmp"
+  fi
+  mv "$tmp" "$state"
+}
+case "${1:-loop}" in
+  once)  diff_run ;;
+  reset) rm -f "$state"; echo "cleared" ;;
+  loop)  while true; do diff_run; sleep 2; done ;;
+  *) echo "usage: $0 {loop|once|reset}" >&2; exit 2 ;;
+esac
