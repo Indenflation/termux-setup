@@ -1,0 +1,12 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# open-port — quick "is this port open?" check
+# Usage: open-port <host> <port> [timeout-sec]
+set -euo pipefail
+h="${1:?usage: open-port <host> <port>}"; p="${2:?missing port}"; t="${3:-3}"
+if timeout "$t" bash -c "cat </dev/null >/dev/tcp/$h/$p" 2>/dev/null; then
+  echo "OPEN  $h:$p"
+  exit 0
+else
+  echo "CLOSED/filtered  $h:$p"
+  exit 1
+fi

@@ -1,0 +1,12 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# aps — list nearby wifi APs, sorted by signal
+# Usage: aps
+set -euo pipefail
+if ! command -v termux-wifi-scaninfo >/dev/null; then
+  echo "ERR: need Termux:API APK" >&2; exit 2
+fi
+termux-wifi-scaninfo | jq -r '
+  sort_by(.rssi) | reverse |
+  ["SSID","BSSID","RSSI","CH","FREQ","CAPS"],
+  (.[] | [.ssid, .bssid, (.rssi|tostring), (.channel_bandwidth_mhz|tostring), (.frequency_mhz|tostring), .capabilities]) | @tsv
+' | column -t -s $'\t'

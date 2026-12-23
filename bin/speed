@@ -1,0 +1,15 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# speed — quick down/up bandwidth test using Cloudflare's endpoint
+# Usage: speed
+set -euo pipefail
+echo "=== Download (25MB) ==="
+curl -s --max-time 30 -o /dev/null -w "%{speed_download}\n" "https://speed.cloudflare.com/__down?bytes=25000000" \
+  | awk '{printf "%.2f Mbps (%.2f MB/s)\n", $1*8/1e6, $1/1e6}'
+echo
+echo "=== Upload (10MB) ==="
+dd if=/dev/zero bs=1M count=10 2>/dev/null \
+  | curl -s --max-time 30 -o /dev/null -X POST --data-binary @- -w "%{speed_upload}\n" "https://speed.cloudflare.com/__up" \
+  | awk '{printf "%.2f Mbps (%.2f MB/s)\n", $1*8/1e6, $1/1e6}'
+echo
+echo "=== Latency (to 1.1.1.1) ==="
+ping -c 4 -q 1.1.1.1 2>/dev/null | tail -1

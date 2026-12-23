@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# pingsweep — just the alive hosts on a subnet (fast, no port scan)
+# Usage: pingsweep [cidr]   (default: auto-detect local subnet)
+set -euo pipefail
+cidr="${1:-$(ip -o -4 addr show 2>/dev/null | awk '$2!="lo"{print $4; exit}')}"
+[ -z "$cidr" ] && { echo "ERR: pass a cidr (e.g. 192.168.1.0/24)" >&2; exit 2; }
+nmap -sn -oG - "$cidr" 2>/dev/null | awk '/Up$/ {print $2}' | sort -V

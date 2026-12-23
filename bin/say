@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# say — text-to-speech via the phone speaker
+# Usage: say "hello there"
+set -euo pipefail
+msg="${*:-hello}"
+command -v termux-tts-speak >/dev/null || { echo "need Termux:API APK" >&2; exit 2; }
+termux-tts-speak -- "$msg"

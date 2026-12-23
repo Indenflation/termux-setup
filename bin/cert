@@ -1,0 +1,7 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# cert — show TLS cert details for a host
+# Usage: cert <domain> [port]
+set -euo pipefail
+h="${1:?usage: cert <domain> [port]}"; p="${2:-443}"
+echo | openssl s_client -connect "$h:$p" -servername "$h" 2>/dev/null \
+  | openssl x509 -noout -subject -issuer -startdate -enddate -ext subjectAltName -fingerprint -sha256

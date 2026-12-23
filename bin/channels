@@ -1,0 +1,12 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# channels — show how crowded each wifi channel is (for picking a clean one)
+# Usage: channels
+set -euo pipefail
+if ! command -v termux-wifi-scaninfo >/dev/null; then
+  echo "ERR: need Termux:API APK" >&2; exit 2
+fi
+termux-wifi-scaninfo | jq -r '
+  group_by(.frequency_mhz) | .[] |
+  { freq: .[0].frequency_mhz, count: length, avg_rssi: (map(.rssi)|add/length|round) } |
+  "\(.freq)MHz  count=\(.count)  avg_rssi=\(.avg_rssi)"
+' | sort

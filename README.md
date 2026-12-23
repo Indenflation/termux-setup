@@ -28,23 +28,52 @@ termux-toolkit/
 
 ## Commands (in `bin/`)
 
+### Everyday one-shots
+| Command                                | What it does                                                |
+|----------------------------------------|-------------------------------------------------------------|
+| `whos-here`                            | Count + list every device on local subnet (IP/MAC/vendor)   |
+| `watch-wifi once\|loop [sec]\|reset`   | Snapshot LAN; diff against last run; alert on new MACs      |
+| `survey <host>`                        | Deep dive on one host: ports, services, MAC, mDNS/NetBIOS   |
+| `pingsweep [cidr]`                     | Just the alive hosts on a subnet (no port scan)             |
+| `sniff-dns [seconds]`                  | Watch DNS queries this phone makes                          |
+| `aps`                                  | Nearby wifi APs sorted by signal strength                   |
+| `channels`                             | Wifi channel congestion map                                 |
+| `open-port <host> <port>`              | "Is this port open?" one-liner                              |
+| `cert <domain> [port]`                 | TLS cert subject/issuer/SAN/dates/fingerprint               |
+| `webhead <url>`                        | HTTP headers + quick tech fingerprint                       |
+| `speed`                                | Cloudflare-backed down/up bandwidth + latency               |
+| `battery`                              | Battery %/status/temp one-liner                             |
+| `phonestat`                            | Battery+Wifi+Cell+Storage+Memory+Load summary               |
+| `qr` / `qr make <text>`                | Scan or generate a QR via phone camera                      |
+| `say "text"`                           | Text-to-speech out the phone speaker                        |
+| `crackit <hash>`                       | john + rockyou.txt against a hash (auto-fetches wordlist)   |
+
+### Camera / sensors / NFC
 | Command        | What it does                                                        |
 |----------------|---------------------------------------------------------------------|
-| `snap [front\|back]` | Take a photo → `~/photos/latest.jpg` → print path           |
+| `snap [front\|back]` | Take a photo → `~/photos/latest.jpg` → print path             |
 | `sense list\|<sensor>\|all\|gps` | Read phone sensors as JSON                        |
 | `ocr [image]`  | Tesseract OCR of latest or given image                              |
 | `nfcread`      | Read NFC tag via phone NFC (Termux:API)                             |
 | `nfcusb list\|poll\|mfoc\|mfcuk` | libnfc tools for USB readers (PN532, ACR122U)     |
-| `nmapscan <t> [profile]` | nmap wrapper, saves to `~/scans/`, profiles: quick/full/vuln/udp/discover |
-| `rangescan <cidr>` | Discover live hosts + top-port sweep                            |
-| `wifiinfo`     | Current wifi + nearby SSIDs + interfaces                            |
-| `netdebug`     | One-shot DNS/route/gateway/latency sanity dump                      |
-| `usbinfo`      | lsusb + /sys USB + dmesg tail                                       |
-| `sdr-test`     | Verify RTL-SDR dongle                                               |
-| `sdr-spectrum <low> <high> [bin] [dur]` | Power scan a frequency range → CSV     |
-| `adsb view\|net` | Aircraft tracking via RTL-SDR on 1090MHz                          |
 | `key-analyze [img]` | Photo-to-bitting pin-tumbler key analysis (Pillow pipeline)    |
-| `ai-recon <host>` | One-shot JSON recon bundle for AI consumption                    |
+
+### Scanning / recon
+| Command                          | What it does                                            |
+|----------------------------------|---------------------------------------------------------|
+| `nmapscan <t> [profile]`         | nmap wrapper, saves to `~/scans/`, profiles: quick/full/vuln/udp/discover |
+| `rangescan <cidr>`               | Discover live hosts + top-port sweep                    |
+| `wifiinfo`                       | Current wifi + nearby SSIDs + interfaces                |
+| `netdebug`                       | One-shot DNS/route/gateway/latency sanity dump          |
+| `usbinfo`                        | lsusb + /sys USB + dmesg tail                           |
+| `ai-recon <host>`                | One-shot JSON recon bundle for AI consumption           |
+
+### SDR
+| Command                              | What it does                                        |
+|--------------------------------------|-----------------------------------------------------|
+| `sdr-test`                           | Verify RTL-SDR dongle                               |
+| `sdr-spectrum <low> <high> [bin] [dur]` | Power scan a frequency range → CSV               |
+| `adsb view\|net`                     | Aircraft tracking via RTL-SDR on 1090MHz            |
 
 ## Quality-of-life
 

@@ -1,0 +1,13 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# webhead — HTTP headers + quick tech fingerprint for a URL
+# Usage: webhead <url>
+set -euo pipefail
+url="${1:?usage: webhead <url>}"
+[[ "$url" =~ ^https?:// ]] || url="https://$url"
+echo "=== Headers ==="
+curl -skIL --max-time 8 "$url" 2>/dev/null
+echo
+echo "=== Server / Framework hints ==="
+curl -sL --max-time 8 "$url" 2>/dev/null \
+  | grep -oiE 'generator.*content="[^"]+"|x-powered-by.*|<title>[^<]+|data-react|data-vue|wp-content|csrfToken' \
+  | head -10

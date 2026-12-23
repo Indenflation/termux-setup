@@ -1,0 +1,5 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# battery — battery status one-liner
+# Usage: battery
+set -euo pipefail
+termux-battery-status 2>/dev/null | jq -r '"\(.percentage)% \(.status) temp=\(.temperature)°C plugged=\(.plugged) health=\(.health)"'

@@ -1,0 +1,20 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# qr — scan a QR / barcode using the phone camera, or generate one
+# Usage: qr              — scan via camera
+#        qr make "text"  — generate a QR as ~/photos/qr.png
+set -euo pipefail
+if [ "${1:-}" = "make" ]; then
+  text="${2:?usage: qr make <text>}"
+  if ! command -v qrencode >/dev/null; then
+    yes | pkg install -y qrencode >/dev/null 2>&1
+  fi
+  mkdir -p "$HOME/photos"
+  out="$HOME/photos/qr.png"
+  qrencode -s 8 -o "$out" "$text"
+  echo "$out"
+else
+  if ! command -v termux-scan-barcode >/dev/null; then
+    echo "ERR: termux-scan-barcode missing — install Termux:API APK" >&2; exit 2
+  fi
+  termux-scan-barcode
+fi

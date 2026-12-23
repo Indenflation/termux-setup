@@ -1,0 +1,32 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# watch-wifi — track devices on your LAN over time; alert on new MACs
+# Usage: watch-wifi            — take a snapshot, diff against last
+#        watch-wifi loop [sec] — run every N seconds (default 60) until Ctrl-C
+set -euo pipefail
+state="$HOME/.watch-wifi.last"
+scan_now() {
+  cidr=$(ip -o -4 addr show 2>/dev/null | awk '$2!="lo"{print $4; exit}')
+  nmap -sn -oG - "$cidr" 2>/dev/null | awk '/Up$/ {print $2}' | while read ip; do
+    mac=$(ip neigh show "$ip" 2>/dev/null | awk '{print $5}' | head -1)
+    echo "$ip ${mac:-?}"
+  done | sort
+}
+diff_run() {
+  tmp=$(mktemp); scan_now >"$tmp"
+  if [ -f "$state" ]; then
+    echo "[$(date +%H:%M:%S)] delta:"
+    comm -13 "$state" "$tmp" | sed 's/^/  + /'
+    comm -23 "$state" "$tmp" | sed 's/^/  - /'
+    comm -12 "$state" "$tmp" | wc -l | awk '{print "  = "$1" unchanged"}'
+  else
+    echo "[$(date +%H:%M:%S)] first snapshot ($(wc -l <"$tmp") devices)"
+    cat "$tmp" | sed 's/^/  = /'
+  fi
+  mv "$tmp" "$state"
+}
+case "${1:-once}" in
+  once) diff_run ;;
+  loop) interval="${2:-60}"; while true; do diff_run; sleep "$interval"; done ;;
+  reset) rm -f "$state"; echo "cleared" ;;
+  *) echo "usage: $0 {once|loop [sec]|reset}" >&2; exit 2 ;;
+esac

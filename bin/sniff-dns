@@ -1,0 +1,12 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# sniff-dns — watch DNS queries being made from THIS phone
+# Note: without root we only see queries this phone makes (can't sniff other devices)
+# Usage: sniff-dns              — stream queries
+#        sniff-dns 30           — run for 30s then exit
+set -euo pipefail
+dur="${1:-}"
+if [ -n "$dur" ]; then
+  timeout "$dur" tcpdump -i any -nn -q 'udp port 53 or (tcp port 53 and (tcp[13] & 2 = 0))' 2>/dev/null | awk '/ A\?|AAAA\?/ {print strftime("%H:%M:%S"), $0}'
+else
+  tcpdump -i any -nn -q 'udp port 53' 2>/dev/null | awk '/ A\?|AAAA\?/ {print strftime("%H:%M:%S"), $0}'
+fi

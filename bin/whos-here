@@ -1,0 +1,23 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# whos-here — list every device on the local subnet (count + IP + MAC + vendor)
+# Usage: whos-here
+set -euo pipefail
+cidr=$(ip -o -4 addr show 2>/dev/null | awk '$2!="lo"{print $4; exit}')
+[ -z "$cidr" ] && { echo "ERR: couldn't auto-detect local subnet; try 'arp-scan -I wlan0 -l'" >&2; exit 2; }
+iface=$(ip -o -4 addr show 2>/dev/null | awk '$2!="lo"{print $2; exit}')
+echo "scanning $cidr on $iface ..."
+# Prefer arp-scan when the device/root allows it; fall back to nmap -sn
+if command -v arp-scan >/dev/null && arp-scan -q -l 2>/dev/null | head -2 | grep -q 'Interface:'; then
+  arp-scan -q -l 2>/dev/null | awk '/^[0-9]/{print}' | sort -V | awk 'END{print "---"; print NR" device(s)"} {print}'
+else
+  nmap -sn -oG - "$cidr" 2>/dev/null \
+    | awk '/Up$/ {ip=$2; getline; print ip}' \
+    | while read ip; do
+        mac=$(ip neigh show "$ip" 2>/dev/null | awk '{print $5}' | head -1)
+        name=$(getent hosts "$ip" 2>/dev/null | awk '{print $2}' || echo '')
+        printf "%-16s %-18s %s\n" "$ip" "${mac:-?}" "${name:-}"
+      done | tee /tmp/.whos-here.$$
+  echo "---"
+  wc -l < /tmp/.whos-here.$$ | awk '{print $1" device(s)"}'
+  rm -f /tmp/.whos-here.$$
+fi

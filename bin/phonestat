@@ -1,0 +1,10 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# phonestat — one-page summary of the phone's current state
+# Usage: phonestat
+set -euo pipefail
+echo "=== Battery ==="; termux-battery-status 2>/dev/null | jq -r '"\(.percentage)% \(.status) \(.temperature)°C"' 2>/dev/null || echo "?"
+echo "=== Wifi ==="; termux-wifi-connectioninfo 2>/dev/null | jq -r '"\(.ssid) ch=\(.frequency_mhz)MHz rssi=\(.rssi)dBm ip=\(.ip)"' 2>/dev/null || echo "?"
+echo "=== Cell ==="; termux-telephony-deviceinfo 2>/dev/null | jq -r '"\(.network_type) op=\(.network_operator_name // "?")"' 2>/dev/null || echo "?"
+echo "=== Storage ==="; df -h "$HOME" 2>/dev/null | awk 'NR==2{print $3" used / "$2" total ("$5")"}'
+echo "=== Memory ==="; free -h 2>/dev/null | awk '/Mem:/{print $3" used / "$2" total"}' || cat /proc/meminfo | awk '/MemTotal|MemAvailable/{print $1,$2/1024"MB"}'
+echo "=== Load ==="; uptime | awk -F'load average:' '{print $2}'

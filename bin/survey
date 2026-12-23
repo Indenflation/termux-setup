@@ -1,0 +1,17 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# survey — deep survey of ONE host on your LAN (open ports + services + OS guess)
+# Usage: survey <ip-or-host>
+set -euo pipefail
+h="${1:?usage: survey <host>}"
+echo "=== $h ==="
+mac=$(ip neigh show "$h" 2>/dev/null | awk '{print $5}' | head -1)
+name=$(getent hosts "$h" 2>/dev/null | awk '{print $2}')
+echo "MAC:      ${mac:-?}"
+echo "Hostname: ${name:-?}"
+echo
+echo "=== Open ports + services (top 100 TCP) ==="
+nmap -sT -T4 -Pn --top-ports 100 -sV "$h" 2>/dev/null | sed -n '/PORT/,/service info/p' | head -40
+echo
+echo "=== mDNS/NetBIOS name resolution ==="
+command -v avahi-resolve >/dev/null && avahi-resolve -a "$h" 2>/dev/null || true
+nmblookup -A "$h" 2>/dev/null || true
