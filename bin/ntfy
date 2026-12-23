@@ -1,0 +1,88 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# ntfy — cross-device push via ntfy.sh (phone + laptop + browser hit by the same alert)
+# Usage:
+#   ntfy init <topic> [server]        — write ~/.config/ntfy.conf (topic is a secret-ish slug)
+#   ntfy <title> [body]               — send; body also accepted on stdin
+#   ntfy status                       — show config + subscribe URL
+#   ntfy test                         — send a test push
+#
+# Flags on send:
+#   --priority high|default|low|min   — default: default
+#   --tags <csv>                      — emoji tags (e.g. rotating_light,warning)
+#   --click <url>                     — URL opened when the notification is tapped
+#   --server <url>                    — override configured server once
+#
+# Zero-cost setup:
+#   1. Pick a long random topic string (treat it like a password):
+#        ntfy init delporth-tk-$(openssl rand -hex 6)
+#   2. Install the ntfy app on your phone (F-Droid/Play) and subscribe to that topic
+#   3. On your computer, open https://ntfy.sh/<your-topic> and keep the tab open
+#      (or install the ntfy desktop app / ntfy CLI and subscribe)
+set -euo pipefail
+CONF="$HOME/.config/ntfy.conf"
+mkdir -p "$(dirname "$CONF")"
+
+load_conf() { [ -f "$CONF" ] && . "$CONF"; : "${SERVER:=https://ntfy.sh}"; }
+
+send() {
+  load_conf
+  [ -z "${TOPIC:-}" ] && { echo "no topic — run: ntfy init <topic>" >&2; exit 2; }
+  local title="$1" body="$2" priority="${3:-default}" tags="${4:-}" click="${5:-}" server_override="${6:-}"
+  local url="${server_override:-$SERVER}/$TOPIC"
+  local args=(-s -X POST -H "Title: $title" -H "Priority: $priority")
+  [ -n "$tags" ]  && args+=(-H "Tags: $tags")
+  [ -n "$click" ] && args+=(-H "Click: $click")
+  curl --max-time 15 "${args[@]}" -d "$body" "$url" >/dev/null && echo "sent to $url"
+}
+
+case "${1:-}" in
+  init)
+    topic="${2:?usage: ntfy init <topic> [server]}"
+    server="${3:-https://ntfy.sh}"
+    umask 077
+    cat > "$CONF" <<EOF
+# ntfy.sh config — do not share
+TOPIC="$topic"
+SERVER="$server"
+EOF
+    chmod 600 "$CONF"
+    echo "wrote $CONF"
+    echo "subscribe:"
+    echo "  phone app:  $server/$topic"
+    echo "  browser:    $server/$topic (keep tab open) or $server/$topic/trigger"
+    echo "  ntfy CLI:   ntfy subscribe $topic"
+    ;;
+  status)
+    load_conf
+    echo "config: $CONF"
+    echo "server: ${SERVER:-?}"
+    echo "topic:  ${TOPIC:-?}"
+    [ -n "${TOPIC:-}" ] && echo "web:    $SERVER/$TOPIC"
+    ;;
+  test)
+    send "ntfy test" "hello from $(hostname 2>/dev/null || echo termux) at $(date +%H:%M:%S)" "default" "white_check_mark"
+    ;;
+  "")
+    echo "usage: ntfy {init|status|test} or: ntfy <title> [body]" >&2; exit 2 ;;
+  *)
+    title="$1"; shift
+    priority="default"; tags=""; click=""; server_override=""; body_arg=""
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --priority) priority="$2"; shift 2 ;;
+        --tags)     tags="$2"; shift 2 ;;
+        --click)    click="$2"; shift 2 ;;
+        --server)   server_override="$2"; shift 2 ;;
+        *) body_arg="${body_arg:+$body_arg }$1"; shift ;;
+      esac
+    done
+    if [ -n "$body_arg" ]; then
+      body="$body_arg"
+    elif [ ! -t 0 ]; then
+      body=$(cat)
+    else
+      body=""
+    fi
+    send "$title" "$body" "$priority" "$tags" "$click" "$server_override"
+    ;;
+esac

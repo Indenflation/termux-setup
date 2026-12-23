@@ -179,7 +179,7 @@ def log_event(conn, kind, key, desc):
                  (now(), kind, key, desc))
 
 
-def cmd_collect(quick: bool, do_explain: bool = False, do_notify: bool = False):
+def cmd_collect(quick: bool, do_explain: bool = False, do_notify: bool = False, do_ntfy: bool = False):
     conn = sqlite3.connect(DB); conn.executescript(SCHEMA)
     events_new = []
 
@@ -238,13 +238,20 @@ def cmd_collect(quick: bool, do_explain: bool = False, do_notify: bool = False):
         except Exception as e:
             print(f"(explain failed: {e})", file=sys.stderr)
 
-    if do_notify and events_new:
+    if events_new:
         title = f"Intel: {len(events_new)} new event(s)"
         body = narration if narration else "\n".join(events_new[:10])
-        try:
-            subprocess.run(["notify", title], input=body, text=True, timeout=10, check=False)
-        except Exception as e:
-            print(f"(notify failed: {e})", file=sys.stderr)
+        if do_notify:
+            try:
+                subprocess.run(["notify", title], input=body, text=True, timeout=10, check=False)
+            except Exception as e:
+                print(f"(notify failed: {e})", file=sys.stderr)
+        if do_ntfy:
+            try:
+                subprocess.run(["ntfy", title, "--tags", "satellite_antenna,warning",
+                                "--priority", "high"], input=body, text=True, timeout=20, check=False)
+            except Exception as e:
+                print(f"(ntfy failed: {e})", file=sys.stderr)
 
 
 def cmd_report():
@@ -280,13 +287,16 @@ def main():
     ap.add_argument("--explain", action="store_true",
                     help="after collecting, pipe output through `explain` for an AI briefing")
     ap.add_argument("--notify", action="store_true",
-                    help="push the briefing as an Android notification (implies --explain if possible)")
+                    help="push the briefing as an Android notification (implies --explain)")
+    ap.add_argument("--ntfy", action="store_true",
+                    help="push the briefing via ntfy.sh to all subscribed devices (implies --explain)")
     args = ap.parse_args()
     if args.mode == "report": cmd_report()
     elif args.mode == "events": cmd_events(args.n)
     else: cmd_collect(quick=(args.mode == "quick"),
-                      do_explain=args.explain or args.notify,
-                      do_notify=args.notify)
+                      do_explain=args.explain or args.notify or args.ntfy,
+                      do_notify=args.notify,
+                      do_ntfy=args.ntfy)
 
 
 if __name__ == "__main__":

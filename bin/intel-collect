@@ -6,7 +6,8 @@
 #        intel-collect events N     — last N events (new device/port/AP)
 #        intel-collect --explain    — after collecting, run output through `explain`
 #        intel-collect --notify     — implies --explain; pushes AI briefing as Android notif
+#        intel-collect --ntfy       — implies --explain; pushes via ntfy.sh (cross-device)
 # Run via cron for continuous awareness with AI-narrated nightly briefings:
 #   cron start
-#   cron add '0 3 * * *' 'intel-collect --notify >> ~/.intel.log 2>&1'
+#   cron add '0 3 * * *' 'intel-collect --notify --ntfy >> ~/.intel.log 2>&1'
 exec python "$HOME/termux-toolkit/scripts/intel_collect.py" "$@"

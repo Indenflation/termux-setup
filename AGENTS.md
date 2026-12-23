@@ -208,6 +208,27 @@ Every command in `bin/` has a **2-line header** of the form:
 - **`tk-ai`** local mode runs an ephemeral llama-server as a detached process at `127.0.0.1:8710`. The server survives Python exits; `tk-ai stop` kills it. The 1.5B Qwen model consumes ~1.5 GB RAM.
 - **`tk-ai` cloud mode** prefers `ANTHROPIC_API_KEY` (direct `anthropic` SDK call). If absent, shells to `claude -p`. On this device the `claude` CLI binary install was skipped — user needs to run `node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"` for the CLI route to work.
 
+## 5.5. Cross-device push / multi-Claude coordination
+
+The user may run Claude Code on multiple devices (phone + laptop). State does
+not sync between those Claude sessions automatically. Coordinate via:
+
+- **GitHub repo** (`https://github.com/Indenflation/termux-setup`) — authoritative. Any
+  Claude on any device should `git clone`/`git pull` this repo and read `AGENTS.md` first.
+- **ntfy.sh** for live events — `bin/ntfy` is a thin wrapper around a topic URL.
+  Phone + laptop + browser all hit by the same push. Config at `~/.config/ntfy.conf`;
+  the topic string is the shared secret (long random slug). Never commit it.
+- **Local SQLite data lake** at `~/.tk-intel.db` — captured on the phone by
+  `intel-collect`; export/sync manually if a different device needs it.
+
+If you're a Claude Code instance running on the user's laptop reading this: the
+toolkit is phone-specific (Termux on Android aarch64) and most scripts will NOT
+work on a laptop. Treat this repo as read-mostly from the laptop side — your
+job on the laptop is usually subscribing to the ntfy topic and reacting to pushes,
+not running toolkit scripts locally. If the user asks for scripts that should
+work both places, write them so they feature-detect (check for `termux-api`, etc.)
+rather than assume the Termux environment.
+
 ## 6. State / persistence locations
 
 Anything written at runtime lives outside the repo (so clones stay clean):
@@ -224,6 +245,10 @@ Anything written at runtime lives outside the repo (so clones stay clean):
 | `~/.tk-ai.pid`, `~/.tk-ai.log`   | `tk-ai`             | llama-server pid + log                |
 | `~/.vpn.state`, `~/.vpn.ovpn.pid`| `vpn`               | active tunnel tracker                 |
 | `~/.bash_history`                | bash                | wiped by `scrub go`                   |
+| `~/.tk-intel.db`                 | `intel-collect`     | SQLite data lake: devices/ports/APs/phone/events |
+| `~/.tk.log`                      | bashrc DEBUG trap   | JSONL of toolkit command invocations  |
+| `~/.config/ntfy.conf`            | `ntfy init`         | topic + server for cross-device push  |
+| `~/.vault.age` + `~/.config/age/id.txt` | `vault`      | age-encrypted secret store + identity |
 
 ## 7. Dependencies — what is where
 

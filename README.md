@@ -104,13 +104,17 @@ termux-toolkit/
 | `explain [--cloud]`                          | Pipe output here; AI narrates what you're looking at |
 | `apks [user\|system\|<frag>]`                | Installed Android apps + their permissions          |
 
-Example — nightly intel sweep with AI briefing pushed to your phone:
+Example — nightly intel sweep with AI briefing pushed to phone + laptop:
 ```bash
 cron start
-cron add '0 3 * * *' 'intel-collect --notify >> ~/.intel.log 2>&1'
+ntfy init delporth-tk-$(openssl rand -hex 6)
+# subscribe to the topic shown; then:
+cron add '0 3 * * *' 'intel-collect --notify --ntfy >> ~/.intel.log 2>&1'
 ```
-`--notify` runs the full sweep, pipes the new-event list through `explain` for
-a plain-English briefing, and pushes the briefing as an Android notification.
+Flags:
+- `--notify` → local Android notification
+- `--ntfy`   → cross-device push (your phone **and** laptop browser/app)
+Both imply `--explain` — the briefing is AI-narrated before it's sent.
 
 ### USB & payloads
 | Command                                      | What it does                                           |
