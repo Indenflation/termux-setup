@@ -138,6 +138,6 @@
     "apks":         { "desc": "list installed Android apps + perms",                "args": "[user|system|<frag>]", "complements": ["phonestat"] },
     "tk-log":       { "desc": "history of toolkit commands run",                    "args": "[show|search <re>|clear|N]", "complements": ["explain"] },
     "explain":      { "desc": "pipe any output here; AI narrates what it means",    "args": "[--cloud] [--file F]", "complements": [] },
-    "intel-collect":{ "desc": "snapshot devices/ports/APs/phone state to SQLite",   "args": "[collect|quick|report|events N]", "complements": ["whos-here", "survey", "aps", "notify"] }
+    "intel-collect":{ "desc": "snapshot devices/ports/APs/phone state to SQLite", "args": "[collect|quick|report|events N] [--explain] [--notify]", "complements": ["whos-here", "survey", "aps", "notify", "explain"] }
   }
 }

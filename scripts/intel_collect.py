@@ -179,7 +179,7 @@ def log_event(conn, kind, key, desc):
                  (now(), kind, key, desc))
 
 
-def cmd_collect(quick: bool):
+def cmd_collect(quick: bool, do_explain: bool = False, do_notify: bool = False):
     conn = sqlite3.connect(DB); conn.executescript(SCHEMA)
     events_new = []
 
@@ -212,10 +212,39 @@ def cmd_collect(quick: bool):
     conn.commit(); conn.close()
 
     if events_new:
-        print(f"[{now()}] {len(events_new)} new event(s):")
-        for e in events_new: print("  +", e)
+        header = f"[{now()}] {len(events_new)} new event(s):"
+        body_lines = [f"  + {e}" for e in events_new]
+        raw_report = "\n".join([header, *body_lines])
+        print(raw_report)
     else:
-        print(f"[{now()}] no new events")
+        raw_report = f"[{now()}] no new events"
+        print(raw_report)
+
+    narration = None
+    if do_explain and events_new:
+        # Add context from the DB for a more useful summary
+        stats = []
+        for t in ("devices", "ports", "aps"):
+            n = conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
+            stats.append(f"{t}={n}")
+        feed = f"{raw_report}\n\nDB totals: {' '.join(stats)}"
+        try:
+            cp = subprocess.run(["explain"], input=feed, capture_output=True,
+                                text=True, timeout=120)
+            if cp.returncode == 0 and cp.stdout.strip():
+                narration = cp.stdout.strip()
+                print("\n--- AI briefing ---")
+                print(narration)
+        except Exception as e:
+            print(f"(explain failed: {e})", file=sys.stderr)
+
+    if do_notify and events_new:
+        title = f"Intel: {len(events_new)} new event(s)"
+        body = narration if narration else "\n".join(events_new[:10])
+        try:
+            subprocess.run(["notify", title], input=body, text=True, timeout=10, check=False)
+        except Exception as e:
+            print(f"(notify failed: {e})", file=sys.stderr)
 
 
 def cmd_report():
@@ -248,10 +277,16 @@ def main():
     ap.add_argument("mode", nargs="?", default="collect",
                     choices=["collect", "quick", "report", "events"])
     ap.add_argument("n", nargs="?", type=int, default=20)
+    ap.add_argument("--explain", action="store_true",
+                    help="after collecting, pipe output through `explain` for an AI briefing")
+    ap.add_argument("--notify", action="store_true",
+                    help="push the briefing as an Android notification (implies --explain if possible)")
     args = ap.parse_args()
     if args.mode == "report": cmd_report()
     elif args.mode == "events": cmd_events(args.n)
-    else: cmd_collect(quick=(args.mode == "quick"))
+    else: cmd_collect(quick=(args.mode == "quick"),
+                      do_explain=args.explain or args.notify,
+                      do_notify=args.notify)
 
 
 if __name__ == "__main__":

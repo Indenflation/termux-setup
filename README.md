@@ -104,11 +104,13 @@ termux-toolkit/
 | `explain [--cloud]`                          | Pipe output here; AI narrates what you're looking at |
 | `apks [user\|system\|<frag>]`                | Installed Android apps + their permissions          |
 
-Example — nightly intel sweep with Android alert when something new shows up:
+Example — nightly intel sweep with AI briefing pushed to your phone:
 ```bash
 cron start
-cron add '0 3 * * *' 'intel-collect >> ~/.intel.log 2>&1 && intel-collect events 20 | notify "Intel: new events"'
+cron add '0 3 * * *' 'intel-collect --notify >> ~/.intel.log 2>&1'
 ```
+`--notify` runs the full sweep, pipes the new-event list through `explain` for
+a plain-English briefing, and pushes the briefing as an Android notification.
 
 ### USB & payloads
 | Command                                      | What it does                                           |
