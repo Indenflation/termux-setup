@@ -75,6 +75,21 @@ termux-toolkit/
 | `sdr-spectrum <low> <high> [bin] [dur]` | Power scan a frequency range → CSV               |
 | `adsb view\|net`                     | Aircraft tracking via RTL-SDR on 1090MHz            |
 
+### Local AI (tk-ai)
+| Command                 | What it does                                                 |
+|-------------------------|--------------------------------------------------------------|
+| `tk-ai`                 | TUI: natural-language → local LLM picks a toolkit script → confirm → run |
+| `tk-ai serve`           | Just launch the background llama-server                      |
+| `tk-ai stop`            | Stop the background llama-server                             |
+| `tk-start`              | tmux layout: Claude Code on left, free toolkit shell on right |
+
+**Engine:** llama.cpp (CPU, NEON) built in `src/llama.cpp/`.
+**Model:** Qwen 2.5 1.5B Instruct Q4_K_M at `models/qwen2.5-1.5b-instruct-q4_k_m.gguf` (~1GB, gitignored — re-download on new phone).
+First boot takes ~15s (model load into RAM). Subsequent queries respond in <1s.
+In the TUI: type what you want (e.g. *"how many devices are on my wifi"*), model
+returns which script to run, press Enter to confirm or `e` to edit.
+Special inputs: `help`, `scripts`, `!raw <cmd>`, `reset`, `stop`, `quit`.
+
 ## Quality-of-life
 
 - `tk` → cd to toolkit dir

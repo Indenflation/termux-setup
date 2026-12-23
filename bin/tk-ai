@@ -1,0 +1,6 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# tk-ai — TUI that routes natural-language intents to toolkit scripts via local LLM
+# Usage: tk-ai              — start TUI
+#        tk-ai serve        — just start the background llama-server
+#        tk-ai stop         — stop the background llama-server
+exec python "$HOME/termux-toolkit/scripts/tk_ai.py" "$@"
