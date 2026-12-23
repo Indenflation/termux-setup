@@ -21,11 +21,27 @@ from textual.binding import Binding
 TK = Path(os.environ.get("TK_HOME", Path.home() / "termux-toolkit"))
 BIN = TK / "bin"
 MANIFEST = TK / "scripts" / "manifest.json"
+# Root-only tools live in root/ (activated on phones with ~/.tk-root present).
+ROOT = TK / "root"
+ROOTED = (Path.home() / ".tk-root").exists()
 
 
 def load_manifest():
     with open(MANIFEST) as f:
-        return json.load(f)
+        m = json.load(f)
+    if ROOTED and (ROOT / "manifest.json").exists():
+        with open(ROOT / "manifest.json") as f:
+            extra = json.load(f)
+        m["categories"].update(extra.get("categories", {}))
+        m["scripts"].update(extra.get("scripts", {}))
+    return m
+
+
+def resolve_bin(name: str) -> Path:
+    """Prefer root/bin override when rooted, else the main bin/."""
+    if ROOTED and (ROOT / "bin" / name).exists():
+        return ROOT / "bin" / name
+    return BIN / name
 
 
 CSS = """
@@ -148,7 +164,7 @@ class RunScreen(Screen):
         except ValueError as e:
             log.write(f"[red]bad quoting: {e}[/]")
             return
-        path = BIN / self.script_name
+        path = resolve_bin(self.script_name)
         if not path.exists():
             log.write(f"[red]not found: {path}[/]")
             return
