@@ -116,6 +116,20 @@ Flags:
 - `--ntfy`   → cross-device push (your phone **and** laptop browser/app)
 Both imply `--explain` — the briefing is AI-narrated before it's sent.
 
+### Meshtastic (sub-project at `meshtastic/`)
+| Command                       | What it does                                            |
+|-------------------------------|---------------------------------------------------------|
+| `mesh status`                 | Firmware, battery, GPS, my node info                    |
+| `mesh nodes`                  | Every node the mesh has heard from                      |
+| `mesh send <node\|^all> <msg>`| Send a text (broadcast or DM)                           |
+| `mesh chat`                   | Textual chat TUI (demo mode when no radio attached)     |
+| `mesh trace <node>`           | Traceroute hops in the mesh                             |
+| `mesh listen`                 | Tail incoming messages (pipe into `ntfy` for cross-device) |
+
+Needs an external LoRa radio (T-Beam / Heltec / LILYGO / RAK) on USB-OTG.
+Install: `bash ~/termux-toolkit/meshtastic/install.sh`. Full details in
+[`meshtastic/README.md`](meshtastic/README.md).
+
 ### USB & payloads
 | Command                                      | What it does                                           |
 |----------------------------------------------|--------------------------------------------------------|

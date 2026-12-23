@@ -22,6 +22,8 @@ MANIFEST = TK / "scripts" / "manifest.json"
 # Root-only tools live apart in root/ and show up only on phones marked with ~/.tk-root
 ROOT = TK / "root"
 ROOTED = (Path.home() / ".tk-root").exists()
+# Always-on sub-projects (auto-merge if their manifest.json exists)
+SUBPROJECTS = [TK / "meshtastic"]
 
 console = Console()
 
@@ -32,8 +34,14 @@ def load_manifest():
     if ROOTED and (ROOT / "manifest.json").exists():
         with open(ROOT / "manifest.json") as f:
             extra = json.load(f)
-        m["categories"].update(extra["categories"])
-        m["scripts"].update(extra["scripts"])
+        m["categories"].update(extra.get("categories", {}))
+        m["scripts"].update(extra.get("scripts", {}))
+    for sp in SUBPROJECTS:
+        if (sp / "manifest.json").exists():
+            with open(sp / "manifest.json") as f:
+                extra = json.load(f)
+            m["categories"].update(extra.get("categories", {}))
+            m["scripts"].update(extra.get("scripts", {}))
     return m
 
 
@@ -63,8 +71,18 @@ def pick(options: list[tuple[str, str]], title: str, allow_back=True, allow_quit
         console.print("[red]invalid[/]")
 
 
+def resolve_bin(name: str) -> Path:
+    if ROOTED and (ROOT / "bin" / name).exists():
+        return ROOT / "bin" / name
+    for sp in SUBPROJECTS:
+        p = sp / "bin" / name
+        if p.exists():
+            return p
+    return BIN / name
+
+
 def run_script(name: str, manifest: dict) -> int:
-    script_path = ROOT / "bin" / name if ROOTED and (ROOT / "bin" / name).exists() else BIN / name
+    script_path = resolve_bin(name)
     meta = manifest["scripts"].get(name, {})
     args_hint = meta.get("args", "")
     desc = meta.get("desc", "")

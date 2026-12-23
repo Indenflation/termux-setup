@@ -21,9 +21,11 @@ from textual.binding import Binding
 TK = Path(os.environ.get("TK_HOME", Path.home() / "termux-toolkit"))
 BIN = TK / "bin"
 MANIFEST = TK / "scripts" / "manifest.json"
-# Root-only tools live in root/ (activated on phones with ~/.tk-root present).
+# Sub-projects auto-merge when present. root/ is gated on ~/.tk-root; others
+# are always on if the subdir has a manifest.json.
 ROOT = TK / "root"
 ROOTED = (Path.home() / ".tk-root").exists()
+SUBPROJECTS = [TK / "meshtastic"]  # add more here as they ship
 
 
 def load_manifest():
@@ -34,13 +36,23 @@ def load_manifest():
             extra = json.load(f)
         m["categories"].update(extra.get("categories", {}))
         m["scripts"].update(extra.get("scripts", {}))
+    for sp in SUBPROJECTS:
+        if (sp / "manifest.json").exists():
+            with open(sp / "manifest.json") as f:
+                extra = json.load(f)
+            m["categories"].update(extra.get("categories", {}))
+            m["scripts"].update(extra.get("scripts", {}))
     return m
 
 
 def resolve_bin(name: str) -> Path:
-    """Prefer root/bin override when rooted, else the main bin/."""
+    """Prefer root/bin override when rooted, then each sub-project's bin/, else main bin/."""
     if ROOTED and (ROOT / "bin" / name).exists():
         return ROOT / "bin" / name
+    for sp in SUBPROJECTS:
+        p = sp / "bin" / name
+        if p.exists():
+            return p
     return BIN / name
 
 
@@ -81,7 +93,7 @@ class CategoriesScreen(Screen):
 
 
 class ScriptsScreen(Screen):
-    BINDINGS = [Binding("escape", "pop_screen", "back"), Binding("b", "pop_screen", "back"),
+    BINDINGS = [Binding("escape", "app.pop_screen", "back"), Binding("b", "app.pop_screen", "back"),
                 Binding("q", "quit", "quit")]
 
     def __init__(self, cat_key: str):
@@ -112,7 +124,7 @@ class ScriptsScreen(Screen):
 
 
 class RunScreen(Screen):
-    BINDINGS = [Binding("escape", "pop_screen", "back"), Binding("b", "pop_screen", "back"),
+    BINDINGS = [Binding("escape", "app.pop_screen", "back"), Binding("b", "app.pop_screen", "back"),
                 Binding("q", "quit", "quit"), Binding("ctrl+r", "run", "run")]
 
     def __init__(self, script_name: str):

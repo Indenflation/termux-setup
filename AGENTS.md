@@ -214,6 +214,38 @@ Every command in `bin/` has a **2-line header** of the form:
 - **`tk-ai`** local mode runs an ephemeral llama-server as a detached process at `127.0.0.1:8710`. The server survives Python exits; `tk-ai stop` kills it. The 1.5B Qwen model consumes ~1.5 GB RAM.
 - **`tk-ai` cloud mode** prefers `ANTHROPIC_API_KEY` (direct `anthropic` SDK call). If absent, shells to `claude -p`. On this device the `claude` CLI binary install was skipped — user needs to run `node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"` for the CLI route to work.
 
+## 5.2. Sub-projects (auto-merged tools)
+
+Beyond `bin/` + `scripts/`, the toolkit supports *sub-projects* — directories
+that ship their own `bin/`, `scripts/`, `manifest.json`, and `install.sh`.
+Both `tk-ui` and `tk-menu` auto-merge any sub-project's manifest and prefer
+its `bin/<name>` over the main `bin/<name>`.
+
+Two sub-projects exist today:
+
+| Sub-project    | Activation                        | Purpose                                     |
+|----------------|-----------------------------------|---------------------------------------------|
+| `root/`        | `~/.tk-root` marker file present  | tools that need `su` (one rooted device)    |
+| `meshtastic/`  | Always, if `manifest.json` exists | Meshtastic LoRa messaging (needs USB radio) |
+
+### Adding a new sub-project
+
+1. `mkdir -p <name>/{bin,scripts}`
+2. Write `<name>/manifest.json` with its own `categories` + `scripts` keys (same schema as the main manifest).
+3. Write `<name>/install.sh` for any pip/system deps.
+4. Write `<name>/README.md` describing hardware/activation.
+5. Add the path to `SUBPROJECTS` in `scripts/tk_ui.py` and `scripts/tk_menu.py`.
+   (We keep this explicit rather than globbing so unexpected directories never
+   get merged into the toolkit surface.)
+
+### Meshtastic sub-project specifics
+
+- Lib: `pip install meshtastic` (patched pyserial dispatch — see §8 workarounds for the one-line Android/Linux merge)
+- Hardware: USB-OTG LoRa radio (T-Beam, Heltec, LILYGO T-Deck, RAK WisBlock)
+- Entry: `mesh {status|nodes|send|chat|trace|info|listen}`
+- Chat TUI: Textual-based with a demo mode when no radio is attached
+- Receive push via pubsub `meshtastic.receive`; pipe `mesh listen` into `ntfy` for cross-device alerts
+
 ## 5.5. Cross-device push / multi-Claude coordination
 
 The user may run Claude Code on multiple devices (phone + laptop). State does
@@ -301,6 +333,12 @@ Extra repos enabled: **root-repo**, **x11-repo**, **tur-repo** (via `pkg install
 - **p7zip** not in repos → use `bsdtar`, `unzip`, `zip`.
 - **iputils** not in repos → `inetutils` provides ping/traceroute.
 - **tur-repo pentest** — only `thc-hydra` + `dirb` are packaged; hashcat/nikto/sqlmap/masscan/metasploit/bettercap are NOT. Install via pip (Python tools) or `go install` (Go tools) or source build.
+- **pyserial on Android** — `import meshtastic` fails because pyserial's `list_ports_posix.py` doesn't recognise `sys.platform == 'android'`. Patch one line to treat it like Linux:
+  ```
+  if plat[:5] == 'linux' or plat[:7] == 'android':
+      from serial.tools.list_ports_linux import comports
+  ```
+  `meshtastic/install.sh` applies this patch idempotently.
 - **Shell installers under `set -e`** — any bare `[ -e X ] && cmd` that evaluates false kills the script. Wrap in `if` with explicit `return 0`.
 - **rtl-sdr build** — patch out `rtl_adsb` as described above.
 - **llama-server detaching** — the Python wrapper used to register an atexit that killed it when `tk-ai serve` returned; now stripped. Server is a true daemon; kill with `tk-ai stop`.

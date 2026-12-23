@@ -1,0 +1,26 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# mesh — Meshtastic dispatcher
+# Usage: mesh {status|nodes|send|chat|trace|info|listen}
+set -euo pipefail
+sub="${1:-status}"; shift || true
+case "$sub" in
+  status|nodes|info)
+    exec python "$HOME/termux-toolkit/meshtastic/scripts/mesh_cli.py" "$sub" "$@" ;;
+  send|trace|listen)
+    exec python "$HOME/termux-toolkit/meshtastic/scripts/mesh_cli.py" "$sub" "$@" ;;
+  chat)
+    exec python "$HOME/termux-toolkit/meshtastic/scripts/mesh_chat.py" "$@" ;;
+  *)
+    cat <<'EOF'
+usage: mesh {status|nodes|send <node> <msg>|chat|trace <node>|info|listen}
+
+Examples:
+  mesh status
+  mesh nodes
+  mesh send ^all "hello from the Z Flip"
+  mesh send !a1b2c3d4 "hi Bob"
+  mesh chat                # full Textual TUI
+  mesh listen | ntfy "mesh"  # push every incoming message to ntfy
+EOF
+    exit 2 ;;
+esac

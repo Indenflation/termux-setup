@@ -1,0 +1,16 @@
+{
+  "categories": {
+    "mesh": {
+      "title": "Mesh — Meshtastic LoRa",
+      "blurb": "Off-grid LoRa messaging via an attached Meshtastic radio.",
+      "scripts": ["mesh"]
+    }
+  },
+  "scripts": {
+    "mesh": {
+      "desc": "Meshtastic dispatcher: status|nodes|send|chat|trace|info|listen",
+      "args": "{status|nodes|send <node> <msg>|chat|trace <node>|info|listen}",
+      "complements": ["ntfy", "usb-serial", "usb-request"]
+    }
+  }
+}
