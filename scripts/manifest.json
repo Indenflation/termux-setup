@@ -45,6 +45,11 @@
       "blurb": "Route through Tor / VPN, rotate exit, check for leaks.",
       "scripts": ["anon", "vpn", "exit-ip", "dns-leak", "useragent", "scrub"]
     },
+    "intel": {
+      "title": "Threat intel — zero-days & patches",
+      "blurb": "What's being actively exploited right now; what critical CVEs just dropped.",
+      "scripts": ["zeroday"]
+    },
     "net": {
       "title": "Network debug",
       "blurb": "DNS, routing, latency, interfaces, bandwidth.",
@@ -88,6 +93,7 @@
     "netdebug":     { "desc": "one-shot DNS/route/gateway/latency sanity dump",   "args": "",                 "complements": ["speed", "sniff-dns"] },
     "speed":        { "desc": "Cloudflare-backed down/up bandwidth + latency",     "args": "",                 "complements": ["netdebug"] },
     "sniff-dns":    { "desc": "watch DNS queries this phone makes",                "args": "[seconds]",        "complements": ["netdebug"] },
-    "usbinfo":      { "desc": "lsusb + /sys USB + dmesg tail",                     "args": "",                 "complements": ["sdr-test"] }
+    "usbinfo":      { "desc": "lsusb + /sys USB + dmesg tail",                     "args": "",                 "complements": ["sdr-test"] },
+    "zeroday":      { "desc": "actively-exploited vulns (CISA KEV) + recent high-sev CVEs (NVD)", "args": "[scan|watch] [--days N] [--cvss F] [--topic kw]", "complements": ["ai-recon", "nmapscan"] }
   }
 }

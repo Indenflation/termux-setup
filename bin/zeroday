@@ -1,0 +1,9 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# zeroday — pull recent actively-exploited vulns + high-severity CVEs
+# Usage: zeroday                     — last 7 days, CVSS≥7
+#        zeroday --days 14           — window
+#        zeroday --cvss 9            — critical only
+#        zeroday --topic linux       — filter by keyword
+#        zeroday watch               — only new since last run (persisted)
+#        zeroday --no-nvd            — CISA KEV only (fast)
+exec python "$HOME/termux-toolkit/scripts/zeroday.py" "$@"

@@ -85,6 +85,14 @@ termux-toolkit/
 | `tk-ai stop`            | Stop the background llama-server                             |
 | `tk-start`              | tmux layout: Claude Code on left, free toolkit shell on right |
 
+### Threat intel
+| Command                       | What it does                                                |
+|-------------------------------|-------------------------------------------------------------|
+| `zeroday`                     | CISA KEV (actively exploited) + recent high-sev NVD CVEs    |
+| `zeroday --topic linux`       | Filter by vendor/product/keyword                            |
+| `zeroday --cvss 9 --days 30`  | Window + severity tuning                                    |
+| `zeroday watch`               | Only show items new since last run (persisted state)        |
+
 ### Anonymity (Termux-scoped — see `docs/anon.md` for full-phone options)
 | Command                 | What it does                                                 |
 |-------------------------|--------------------------------------------------------------|
